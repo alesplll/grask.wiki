@@ -18,10 +18,14 @@ graph TB
 
 ### Data Nodes
 Replication
+Одна из NodeS синхронна, вторая асинхронна (динамчески)
 ```mermaid
 graph TB
     Source[Client] --> Master
-    Master --> NodeS1[Asyn]
-    Master --> NodeS1[Sync]
+    Master --> NodeS1[NodeS1 Sync]
+    Master --> NodeS2[NodeS2 Async]
+    Read --> Master
+    Read --> NodeS1
+    Read --> NodeS2
 ```
 [Детали → Services](Services.md)
