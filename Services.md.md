@@ -1,0 +1,32 @@
+# Детали сервисов
+
+## 1. Data Node (Илья)
+```
+docker run data-node --port 8080 --data-dir /data
+```
+**API:**
+- `POST /chunks` — записать chunk
+- `GET /chunks/{id}` — прочитать
+- **WAL:** append-only log
+
+## 2. API Gateway (Максим)
+```
+curl -T file.jpg http://gateway:8080/bucket/key
+```
+
+## 3. Metadata Service (Аня)
+**БД схема:**
+```sql
+CREATE TABLE objects (
+    bucket VARCHAR,
+    key VARCHAR PRIMARY KEY,
+    size BIGINT,
+    data_nodes JSONB,
+    created_at TIMESTAMP
+);
+```
+
+## 4. AuthZ Engine (Леша)
+```
+gRPC: Can(user="alice", action="write", resource="bucket:photos")
+```
