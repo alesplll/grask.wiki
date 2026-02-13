@@ -36,6 +36,7 @@ Replication
 graph TB
     Source[Client] --> Master
     Master --> NodeS1[NodeS1 Sync]
+    NodeS1[NodeS1 Sync] --> Master 
     Master --> NodeS2[NodeS2 Async]
     NodeS1 --> Read
     Master --> Read
