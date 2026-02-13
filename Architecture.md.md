@@ -24,8 +24,8 @@ graph TB
     Source[Client] --> Master
     Master --> NodeS1[NodeS1 Sync]
     Master --> NodeS2[NodeS2 Async]
-    Master --> Read
     NodeS1 --> Read
+    Master --> Read
     NodeS2 --> Read
 ```
 [Детали → Services](Services.md)
