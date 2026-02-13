@@ -75,3 +75,7 @@
 *   **Базы:** PostgreSQL (метаданные), Neo4j (графы доступа), Redis (кэш прав).
 *   **Инфра:** Docker Compose (локально), Prometheus + Grafana (мониторинг).
 *   **Storage:** Custom WAL (Write-Ahead Log) engine — пишем свой движок хранения!
+
+[Подробнее о ролях → Team](Team.md)
+
+[Архитектура → Architecture](Architecture.md)
