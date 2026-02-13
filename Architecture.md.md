@@ -16,4 +16,12 @@ graph TB
 3. **AuthZ Engine (Леша)** — Neo4j ReBAC
 4. **Data Nodes (Илья)** — WAL storage
 
+### Data Nodes
+Replication
+```mermaid
+graph TB
+    Source[Client] --> Master
+    Master --> NodeS1[Asyn]
+    Master --> NodeS1[Sync]
+```
 [Детали → Services](Services.md)
