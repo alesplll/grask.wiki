@@ -26,8 +26,59 @@ graph TB
 - прочитать версии файла
 - удалить файл
 
+### AuthZ Engine
+```
+graph TD
+    %% Стилизация
+    classDef service fill:#f9f,stroke:#333,stroke-width:2px,color:black;
+    classDef db fill:#ff9,stroke:#333,stroke-width:2px,color:black;
+    classDef bus fill:#9cf,stroke:#333,stroke-width:2px,color:black;
+    classDef client fill:#ddd,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5,color:black;
 
+    subgraph "External World"
+        Client[("Client Microservices<br/>(e.g., Billing, Documents)")]:::client
+    end
 
+    subgraph "ReBAC System (Docker Compose)"
+        direction TB
+
+        %% Сервисы приложений
+        subgraph "Application Layer"
+            AuthService["ReBAC Auth Service<br/>(gRPC Server)"]:::service
+            Invalidator["Cache Invalidator<br/>(Kafka Consumer)"]:::service
+        end
+
+        %% Данные
+        subgraph "Data Layer"
+            Redis[("Redis<br/>(Decision Cache)")]:::db
+            Neo4j[("Neo4j<br/>(Graph Database)")]:::db
+        end
+
+        %% Шина событий
+        subgraph "Event Backbone"
+            Kafka["Apache Kafka<br/>(Audit Log)"]:::bus
+            Zookeeper["Zookeeper"]:::bus
+        end
+    end
+
+    %% --- Связи ---
+
+    %% 1. Клиент делает запросы
+    Client -- "gRPC: Check(alice, read, doc:1)" --> AuthService
+    Client -- "gRPC: WriteTuple / DeleteTuple" --> AuthService
+
+    %% 2. Работа Auth Service
+    AuthService -- "1. Get/Set Decision (TTL 30s)" --> Redis
+    AuthService -- "2. Cypher Queries (Read/Write)" --> Neo4j
+    AuthService -- "3. Produce Event: tuple_written" --> Kafka
+
+    %% 3. Работа Инвалидатора
+    Kafka -- "Topic: auth-changes" --> Invalidator
+    Invalidator -- "DEL auth_decision:..." --> Redis
+
+    %% 4. Инфраструктура
+    Kafka -.-> Zookeeper
+```
 
 ### Data Nodes
 Replication
