@@ -10,9 +10,8 @@ graph TB
     Gateway --> DataNodes[Data Nodes Go x3]
 ```
 # [Открыть диаграмму в Excalidraw](https://excalidraw.com/#room=94e5fc55900bc5d02ad0,KZJrfyIYaNe7u8FBbDnuKg)
+
 <img width="1053" height="666" alt="image" src="https://github.com/user-attachments/assets/c6913083-31c1-48c7-ad95-3eca686ce812" />
-
-
 
 
 ## Сервисы
