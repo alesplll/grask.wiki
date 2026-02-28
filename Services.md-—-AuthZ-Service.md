@@ -22,8 +22,6 @@
 - **Протокол:** gRPC (unary), порт `:50051` (конфигурируется через `GRPC_PORT`)
 - **Package:** `rebac.authz.v1`, сервис `PermissionService`
 - **Proto-файл:** `proto/authz.proto`
-- **gRPC Reflection:** включена — можно интроспектировать: `grpcurl -plaintext localhost:50051 list`
-- **TLS:** в production — mTLS; в local/dev — без шифрования
 
 ---
 
@@ -82,13 +80,11 @@
   - `UNAVAILABLE` — Neo4j или Redis недоступны
   - `INTERNAL` — непредвиденная ошибка
 
-- **Зависимости:** Redis (кэш) → Neo4j (граф) → Kafka (аудит-событие `ACCESS_GRANTED` / `ACCESS_DENIED`)
-
 ---
 
 #### `WriteTuple`
 
-Создаёт ребро в графе. Используется при выдаче прав (AdminAPI, IAM).
+Создаёт ребро в графе. Используется при выдаче прав или создании объекта/бакета.
 
 - **Что делает:** добавляет связь `(subject)-[:RELATION]->(object)` в Neo4j. После успеха публикует событие `tuple_written` в Kafka, которое инвалидирует кэш.
 - **Вход:**
@@ -106,13 +102,11 @@
   - `INVALID_ARGUMENT` — `relation=HAS_PERMISSION` без корректного `level`; неверный префикс ID
   - `INTERNAL` — ошибка Neo4j
 
-- **Зависимости:** Neo4j + Kafka (`auth-changes`, событие `tuple_written`)
-
 ---
 
 #### `DeleteTuple`
 
-Удаляет ребро из графа. Используется при отзыве прав.
+Удаляет ребро из графа. Используется при отзыве прав или удалении объекта/бакета.
 
 - **Что делает:** удаляет связь `(subject)-[:RELATION]->(object)`. После успеха публикует `tuple_removed` в Kafka → CacheInvalidator инвалидирует соответствующие ключи Redis.
 - **Вход:** `subject`, `relation`, `object` — аналогично `WriteTuple`, без `level`.
@@ -123,20 +117,17 @@
   - `INVALID_ARGUMENT` — неверный формат полей
   - `INTERNAL` — ошибка Neo4j
 
-- **Зависимости:** Neo4j + Kafka (`auth-changes`, событие `tuple_removed`)
-
 ---
 
 #### `Read`
 
-Возвращает все исходящие связи субъекта. Используется в AdminAPI и отладке.
+Возвращает все исходящие связи субъекта. Используется хуй знает в чем, но оно точно будет использоваться.
 
 - **Вход:** `{ subject: string }`
 - **Выход:** список `RelationTuple { subject, relation, object, level? }`
 - **gRPC Status коды:**
   - `OK` — всегда, даже если список пустой
   - `INVALID_ARGUMENT` — неверный формат `subject`
-- **Зависимости:** Neo4j только
 
 ---
 
@@ -246,7 +237,7 @@ RETURN count(p) > 0 AS authorized
 ```
 Входящий HTTP-запрос от клиента
     ↓
-Gateway извлекает user_id из JWT / подписи запроса
+Gateway извлекает user_id
     ↓
 Формирует: subject="user:{uid}", action="read", object="bucket:{name}"
     ↓
@@ -256,7 +247,7 @@ allowed=false → 403 Forbidden (Gateway не идёт дальше)
 allowed=true  → Gateway обращается к Data Storage / Metadata Service
 ```
 
-При изменении прав (AdminAPI):
+При изменении прав:
 ```
 PUT /internal/acl/grant  → WriteTuple(subject, "HAS_PERMISSION", object, level)
 PUT /internal/acl/revoke → DeleteTuple(subject, "HAS_PERMISSION", object)
