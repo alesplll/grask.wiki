@@ -7,15 +7,6 @@
 ## 3. [Gateway](https://github.com/alesplll/opens3-rebac/wiki/Services-%E2%80%94-Gateway)
 
 ## 4. [Metadata](https://github.com/alesplll/opens3-rebac/wiki/Services-%E2%80%94-Metadata)
-**БД схема:**
-```sql
-CREATE TABLE objects (
-    bucket VARCHAR,
-    key VARCHAR PRIMARY KEY,
-    size BIGINT,
-    data_nodes JSONB,
-    created_at TIMESTAMP
-);
-```
+
 
 
