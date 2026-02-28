@@ -5,7 +5,7 @@
 
 Прежде чем писать код — договориться. Без этого будем переписывать.
 
-- [ ] Описать контракт каждого сервиса → [[Wiki / Services.md](https://github.com/alesplll/opens3-rebac/wiki/Services.md)](https://github.com/alesplll/opens3-rebac/wiki/Services.md) (#14)
+- [ ] Описать контракт каждого сервиса → [Wiki / Services](https://github.com/alesplll/opens3-rebac/wiki/Services) (#14)
 - [ ] Согласовать .proto файлы между Gateway ↔ Metadata, Gateway ↔ Storage, Gateway ↔ AuthZ
 - [ ] Поднять локальное окружение: Docker Compose со всеми четырьмя сервисами
 
