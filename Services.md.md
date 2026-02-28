@@ -26,7 +26,4 @@ CREATE TABLE objects (
 );
 ```
 
-## 4. AuthZ Engine (Леша)
-```
-gRPC: Can(user="alice", action="write", resource="bucket:photos")
-```
+## 4. [AuthZ Engine (Леша)](https://github.com/alesplll/opens3-rebac/wiki/Services.md-%E2%80%94-AuthZ-Service)
