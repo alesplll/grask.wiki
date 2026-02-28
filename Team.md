@@ -7,4 +7,4 @@
 | **Аня** | Metadata | Metadata Service (PostgreSQL) |
 | **Леша** | AuthZ | ReBAC Engine (Neo4j) + Observability |
 
-[Подробности → Roadmap](Roadmap.md)
+[Подробности → Roadmap](Roadmap)
