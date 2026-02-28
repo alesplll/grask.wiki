@@ -107,4 +107,4 @@ graph TB
     Master --> Read
     NodeS2 --> Read
 ```
-[Детали → Services](Services.md)
+[Детали → Services](Services)
