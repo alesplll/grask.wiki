@@ -277,7 +277,7 @@ objects.current_version_id ──→ versions.id  (N:1, nullable pointer)
 | Топик | Роль | Событие | Когда |
 | --- | --- | --- | --- |
 | `object-stored` | **Читает** (опционально) | `ObjectStored` | Data Node подтверждает запись blob — можно использовать для async-подтверждения версии вместо прямого gRPC |
-| `object-deleted` | **Пишет** | `ObjectDeleted` | Metadata Service пометил объект удалённым → Data Node должен удалить blob с диска |
+| `object-deleted` | **Пишет** | `ObjectDeleted` | Metadata Service пометил объект удалённым → Data Node должен удалить blob с диска ->(параллельно) AuthZ должен удалить связь |
 
 **Payload `ObjectDeleted`:**
 ```json
