@@ -2,17 +2,9 @@
 
 ## High-Level Diagram
 
-```mermaid
-graph TB
-    Client[Client] --> Gateway[API Gateway Go]
-    Gateway --> AuthZ[AuthZ Engine Python]
-    Gateway --> Metadata[Metadata Service Python]
-    Gateway --> DataNodes[Data Nodes Go x3]
-```
 # [Открыть диаграмму в Excalidraw](https://excalidraw.com/#room=94e5fc55900bc5d02ad0,KZJrfyIYaNe7u8FBbDnuKg)
 
-<img width="1053" height="666" alt="image" src="https://github.com/user-attachments/assets/c6913083-31c1-48c7-ad95-3eca686ce812" />
-
+<img width="814" height="510" alt="image" src="https://github.com/user-attachments/assets/36cf1a04-02cf-4553-98dc-c140a1478c64" />
 
 ## Сервисы
 1. **API Gateway (Максим)** — HTTP S3 API
