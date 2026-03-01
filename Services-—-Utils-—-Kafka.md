@@ -1,7 +1,6 @@
 Эта страница — единственный источник правды о том, что, куда и когда публикуется в Kafka. Если страница сервиса противоречит этой странице — правильная эта.
 ---
-<img width="1254" height="613" alt="image" src="https://github.com/user-attachments/assets/701705e8-7724-42e3-804e-ec39917b2b17" />
-
+<img width="1050" height="544" alt="image" src="https://github.com/user-attachments/assets/17b977f2-97d9-438d-b5f4-7b3072e46333" />
 ---
 
 ### Топики
