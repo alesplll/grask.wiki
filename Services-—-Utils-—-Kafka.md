@@ -1,47 +1,6 @@
 Эта страница — единственный источник правды о том, что, куда и когда публикуется в Kafka. Если страница сервиса противоречит этой странице — правильная эта.
 ---
-```mermaid
-flowchart LR
-    GW["🌐 Gateway"]
-    META["🗄️ Metadata Service"]
-    DN["💾 Data Node"]
-    REBAC["🔐 ReBAC / AuthZ"]
-
-    KOS[["Kafka\nobject-stored"]]
-    KOD[["Kafka\nobject-deleted"]]
-    KBD[["Kafka\nbucket-deleted"]]
-    KAC[["Kafka\nauth-changes"]]
-    KAA[["Kafka\nauth-audit"]]
-
-    %% object-stored
-    DN -->|publishes| KOS
-    KOS -->|consumes| META
-
-    %% object-deleted
-    META -->|publishes| KOD
-    KOD -->|consumes| DN
-    KOD -->|consumes| REBAC
-
-    %% bucket-deleted
-    META -->|publishes| KBD
-    KBD -->|consumes| REBAC
-
-    %% auth-changes
-    REBAC -->|publishes| KAC
-    KAC -->|consumes| REBAC
-
-    %% auth-audit
-    REBAC -->|publishes| KAA
-
-    %% styles
-    style KOS fill:#ff9f43,color:#000
-    style KOD fill:#ff9f43,color:#000
-    style KBD fill:#ff9f43,color:#000
-    style KAC fill:#ff9f43,color:#000
-    style KAA fill:#ff9f43,color:#000
-```
-
-<img width="1326" height="602" alt="image" src="https://github.com/user-attachments/assets/f3c8ce93-929e-493b-93a2-6059e30dd1df" />
+<img width="1254" height="613" alt="image" src="https://github.com/user-attachments/assets/701705e8-7724-42e3-804e-ec39917b2b17" />
 
 ---
 
