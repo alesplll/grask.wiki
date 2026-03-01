@@ -93,8 +93,7 @@ Check("user:{uid}", "delete", "bucket:{bucket}") → ALLOW
     ↓
 gRPC DeleteBucket(bucket_name) → Metadata Service
     (Metadata Service вернёт FAILED_PRECONDITION если бакет не пуст)
-    ↓
-DeleteTuple("user:{uid}", "OWNER_OF", "bucket:{bucket}") → ReBAC
+    (Пишет в Kafka что удаляет бакет, топик - `bucket-deleted`)
     ↓
 204 No Content
 ```
@@ -164,9 +163,7 @@ DELETE /{bucket}/{key}
 Check("user:{uid}", "delete", "object:{bucket}/{key}") → ALLOW
     ↓
 gRPC DeleteObjectMeta(bucket, key) → Metadata Service
-    (Metadata Service публикует ObjectDeleted в Kafka, Data Node удалит файл async)
-    ↓
-DeleteTuple("user:{uid}", "HAS_PERMISSION", "object:{bucket}/{key}") → ReBAC  (если была явная запись)
+    (Metadata Service публикует ObjectDeleted в Kafka, Data Node удалит файл async и ReBAC удалит связь)
     ↓
 204 No Content
 ```
