@@ -106,11 +106,14 @@ DeleteTuple("user:{uid}", "OWNER_OF", "bucket:{bucket}") → ReBAC
 ```
 PUT /{bucket}/{key}
     ↓
-Check("user:{uid}", "write", "object:{bucket}/{key}") → ALLOW
+Check("user:{uid}", "write", "object:{bucket}") → ALLOW
     ↓
 gRPC StoreObject(stream body) → Data Node → { blob_id, etag }
     ↓
 gRPC CreateObjectVersion(bucket, key, blob_id, size, etag) → Metadata Service → { version_id }
+    ↓
+WriteTuple("object:{bucket}", "PARENT_OF", "object:{bucket}/{key}")
+
     ↓
 200 OK
 Headers: ETag: "{etag}", x-amz-version-id: {version_id}
