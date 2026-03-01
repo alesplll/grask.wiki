@@ -40,6 +40,9 @@ flowchart LR
     style KAC fill:#ff9f43,color:#000
     style KAA fill:#ff9f43,color:#000
 ```
+
+<img width="1326" height="602" alt="image" src="https://github.com/user-attachments/assets/f3c8ce93-929e-493b-93a2-6059e30dd1df" />
+
 ---
 
 ### Топики
