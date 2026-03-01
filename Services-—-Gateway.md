@@ -71,7 +71,7 @@ Gateway — **единственная точка входа** в систему
 ```
 PUT /{bucket}
     ↓
-Check("user:{uid}", "create", "bucket:{bucket}") → ALLOW
+-- NO ReBAC
     ↓
 gRPC CreateBucket(name, owner_id) → Metadata Service → { bucket_id }
     ↓
