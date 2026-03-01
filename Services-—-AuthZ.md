@@ -203,8 +203,7 @@ RETURN count(p) > 0 AS authorized
 | `auth-changes` | **Пишет** при DeleteTuple | `tuple_removed` | то же |
 | `auth-audit` | **Пишет** при каждом Check | `ACCESS_GRANTED` / `ACCESS_DENIED` | `{ event_type, timestamp_ms, subject, action, object }` |
 | `auth-changes` | **Читает** (процесс `cache_invalidator`) | `tuple_written` / `tuple_removed` | инвалидирует Redis-ключи по паттерну `auth_decision:*:*:{object}` через `SCAN + DEL` |
-
-|          | **Читает** | ReBAC читает событие → удаляет узел "object:photos/cat.jpg" и все его рёбра из Neo4j|
+|          | **Читает** | | ReBAC читает событие → удаляет узел "object:photos/cat.jpg" и все его рёбра из Neo4j|
 
 > Аудит-события (`ACCESS_GRANTED` / `ACCESS_DENIED`) идут в отдельный топик `auth-audit` — чтобы не смешивать с событиями инвалидации кэша.
 
