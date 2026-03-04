@@ -1,12 +1,8 @@
-# Sequence Diagrams v3 — opens3-rebac
-# Activation boxes + русские подписи
-# Каждый блок @startuml...@enduml вставляй отдельно на plantuml.com
-
 ---
 
 ## SD-01: Загрузка объекта (PutObject)
 
-```plantuml
+```mermaid
 @startuml SD-01-PutObject
 title SD-01: Загрузка объекта
 
