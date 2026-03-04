@@ -312,19 +312,18 @@ sequenceDiagram
 sequenceDiagram
     participant GW as Шлюз
     participant AZ as Авторизация
-    participant RD as Redis (кэш, TTL 30с)
-    participant N4 as Neo4j (граф прав)
-    participant KF as Kafka (аудит)
+    participant RD as Redis кэш TTL 30с
+    participant N4 as Neo4j граф прав
+    participant KF as Kafka аудит
 
-    GW->>+AZ: Проверить: может ли пользователь<br/>выполнить действие над ресурсом?
+    GW->>+AZ: Проверить: может ли пользователь выполнить действие над ресурсом?
     AZ->>+RD: Поиск в кэше
 
     alt Кэш попал
         RD-->>-AZ: Решение из кэша (разрешено / запрещено)
     else Кэш промахнулся
-        RD-->>AZ: Не найдено
-        deactivate RD
-        AZ->>+N4: Обойти граф прав<br/>(транзитивно через группы и иерархию)
+        RD-->>-AZ: Не найдено
+        AZ->>+N4: Обойти граф прав (транзитивно через группы и иерархию)
         N4-->>-AZ: Авторизован: да / нет
         AZ->>RD: Сохранить решение в кэш
     end
