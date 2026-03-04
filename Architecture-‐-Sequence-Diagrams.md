@@ -1,5 +1,4 @@
 
-
 ## SD-01: Загрузка объекта (PutObject)
 
 ```mermaid
