@@ -125,6 +125,7 @@ sequenceDiagram
     end
 
     deactivate GW
+    deactivate MD
 ```
 
 ---
