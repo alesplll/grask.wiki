@@ -4,7 +4,7 @@
 
 # [Открыть диаграмму в Excalidraw](https://excalidraw.com/#room=94e5fc55900bc5d02ad0,KZJrfyIYaNe7u8FBbDnuKg)
 
-<img alt="image" src="https://github.com/user-attachments/assets/6f5eb24c-b033-4afa-ad09-32639f53cc03" />
+<img width="700" alt="image" src="https://github.com/user-attachments/assets/6f5eb24c-b033-4afa-ad09-32639f53cc03" />
 
 ## Сервисы
 1. **API Gateway (Максим)** — HTTP S3 API
