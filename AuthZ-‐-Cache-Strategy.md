@@ -268,7 +268,9 @@ expired (>120s): полный cache miss, синхронный Neo4j
 
 ---
 
-## Рекомендуемый roadmap
+## Предполагаемый roadmap (на подумать)
+Как мне кажется 1-3 идеи отлично реализовать прям сейчас
+6 идею на подумать, а остальные под вопросом.
 
 ### Сейчас (Phase 1–2)
 
@@ -288,15 +290,17 @@ if value == "1":  # ALLOW hit → extend
     self._client.expire(key, self._allow_ttl)
 ```
 
-### Phase 3 (при нагрузке)
+### Phase 3 (если нужно)
+
+- Bucket-level propagation для снижения miss rate на GetObject
+- Stale-while-revalidate для latency SLO
+
+### Phase 4 (при нагрузке)
 
 - L1 in-process cache для burst (PutObject pipeline)
 - Tagged invalidation вместо SCAN+DEL
 
-### Phase 4 (если нужно)
 
-- Bucket-level propagation для снижения miss rate на GetObject
-- Stale-while-revalidate для latency SLO
 
 ---
 
