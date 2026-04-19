@@ -217,34 +217,6 @@ CreateBucket:
   Gateway → Quota.UpdateUsage(user_id, bucket_id="", delta{buckets=1})  [fire-and-forget]
 ```
 
-**Kafka-потребление (async, Phase 2):**
-
-| Топик | Событие | Действие Quota Service |
-|---|---|---|
-| `object-deleted` | Metadata пометила объект удалённым | `UpdateUsage(user, bucket, delta{bytes=-size, objects=-1})` |
-| `bucket-deleted` | Metadata удалила бакет | `UpdateUsage(user, delta{buckets=-1})` + `DeleteSubject(bucket_id)` |
-| `user-deleted` | *(future)* Users Service | `DeleteSubject(user_id)` + все его бакеты |
-
-Kafka — страховочная сетка, не первичный путь обновления. Gateway вызывает UpdateUsage напрямую — это быстрее и даёт более точные счётчики.
-
----
-
-### Обработка удалений
-
-**DeleteObject:**
-- Metadata публикует `object-deleted { user_id, bucket_id, size_bytes }`
-- Quota: `UpdateUsage` с `delta.bytes=-size, delta.objects=-1` для user и bucket
-- Идемпотентно: счётчики не уходят в минус (clamped at 0)
-
-**DeleteBucket:**
-- Metadata публикует `bucket-deleted { user_id, bucket_id }`
-- Quota: `UpdateUsage(user, delta.buckets=-1)` + `DeleteSubject(bucket_id)`
-- `DeleteSubject` удаляет из MemoryCache (usage + limits + dirty) и из Redis (`DEL quota:usage:bucket:{name} quota:limit:bucket:{name}`)
-
-**DeleteUser *(future)*:**
-- Users Service публикует `user-deleted { user_id }`
-- Quota: `DeleteSubject(user_id)` + `DeleteSubject` для каждого из его бакетов
-
 ---
 
 ### Лимиты по умолчанию
