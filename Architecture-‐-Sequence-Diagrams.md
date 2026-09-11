@@ -1,429 +1,53 @@
+# Нормативные последовательности
 
-## SD-01: Загрузка объекта (PutObject)
+Статус: внешний Gateway проектируется; последовательности ниже задают требования.
 
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant DN as Хранилище данных
-    participant MD as Метаданные
-    participant KF as Kafka
+## PutObject
 
-    Client->>+GW: Загрузить файл
-    GW->>+AZ: Проверить права на запись
-    AZ-->>-GW: Разрешено
-    GW->>+DN: Передать байты файла
-    DN-->>GW: Файл сохранён (blob_id, контрольная сумма)
-    DN->>KF: Файл записан на диск
-    deactivate DN
-    GW->>+MD: Зафиксировать новую версию объекта
-    MD-->>-GW: Версия создана (object_id, version_id)
-    GW->>+AZ: Связать объект с бакетом в графе прав
-    AZ-->>-GW: Связь создана
-    GW-->>-Client: Успех (ETag, version_id)
+```text
+Client → Gateway: signed/authenticated PUT
+Gateway → AuthZ: check agreed bucket/object policy
+Gateway → Quota: CheckQuota(+delta) [резерв создан]
+Gateway → Storage: StoreObject(stream)
+Storage → Gateway: durable blob result
+Gateway → Metadata: create committed version/current pointer
+Metadata → Gateway: committed and visible
+Gateway → Client: success
 ```
 
----
+При ошибке после quota reservation Gateway компенсирует `-delta`; orphan blob
+попадает в durable cleanup. После client success немедленный GET/HEAD/LIST видит
+version.
 
-## SD-02: Скачивание объекта (GetObject)
+## Overwrite
 
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-    participant DN as Хранилище данных
+Metadata сохраняет предыдущий current, пока новая version pending. GET читает
+старую committed version. После durable write Metadata атомарно меняет current;
+только затем возвращается success.
 
-    Client->>+GW: Скачать файл
-    GW->>+AZ: Проверить права на чтение
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Где лежит файл?
-    MD-->>-GW: Адрес файла (blob_id, размер, тип)
-    GW->>+DN: Получить байты файла
-    DN-->>-GW: Поток байт
-    GW-->>-Client: Файл (байты)
+## Multipart
+
+Initiate создаёт Metadata tracking и Storage session, связанный с
+bucket/key/initiator. Parts можно загружать параллельно и перезаписывать по номеру.
+На Complete проверяются ordered list, checksum и minimum size всех частей кроме
+последней. Storage commit → Metadata finalize → success. Retry Complete возвращает
+тот же durable terminal result.
+
+## DeleteObject при versioning
+
+Metadata атомарно добавляет delete marker и делает его current. После success
+обычный GET возвращает 404. Historical versions/blobs сохраняются. Permanent
+delete конкретной version создаёт отдельную GC-команду через outbox.
+
+## Grant/revoke
+
+```text
+actor authentication
+→ AuthZ.Check(actor, ADMIN, resource)
+→ WriteTuple/DeleteTuple
+→ bounded cache invalidation/version change
+→ response
 ```
 
----
-
-## SD-03: Удаление объекта (DeleteObject)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-    participant KF as Kafka
-    participant DN as Хранилище данных
-
-    Client->>+GW: Удалить файл
-    GW->>+AZ: Проверить права на удаление
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Пометить объект удалённым
-    MD->>KF: Объект удалён из БД
-    MD-->>-GW: Успех
-    GW-->>-Client: Успех (204)
-
-    Note over KF: Асинхронно, независимо от клиента
-    KF->>+DN: Удалить файл с диска
-    DN-->>-DN: Файл удалён
-    KF->>+AZ: Удалить права объекта из графа
-    AZ-->>-AZ: Узел и рёбра удалены
-```
-
----
-
-## SD-04: Создание бакета (CreateBucket)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant MD as Метаданные
-    participant AZ as Авторизация
-
-    Note over GW: Проверка прав перед созданием не нужна —<br/>любой пользователь может создать бакет
-
-    Client->>+GW: Создать бакет
-    GW->>+MD: Создать запись бакета
-    MD-->>-GW: Бакет создан (bucket_id)
-    GW->>+AZ: Назначить создателя владельцем
-    AZ-->>-GW: Связь создана в графе
-    GW-->>-Client: Успех
-```
-
----
-
-## SD-05: Удаление бакета (DeleteBucket)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-    participant KF as Kafka
-
-    Client->>+GW: Удалить бакет
-    GW->>+AZ: Проверить права на удаление
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Удалить бакет
-
-    alt Бакет не пустой
-        MD-->>-GW: Ошибка — бакет не пуст
-        GW-->>Client: 409 Конфликт
-    else Бакет пустой
-        MD->>KF: Бакет удалён из БД
-        MD-->>-GW: Успех
-        GW-->>Client: Успех (204)
-        Note over KF: Асинхронно
-        KF->>+AZ: Очистить граф прав бакета
-        AZ-->>-AZ: Узел бакета и все рёбра удалены
-    end
-
-    deactivate GW
-    deactivate MD
-```
-
----
-
-## SD-06: Список объектов (ListObjects)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-
-    Client->>+GW: Получить список объектов<br/>(с префиксом, лимитом, токеном)
-    GW->>+AZ: Проверить права на чтение бакета
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Запросить список объектов
-    Note right of MD: Только метаданные.<br/>Хранилище данных не вызывается.
-    MD-->>-GW: Список объектов (ключ, размер, ETag)<br/>+ токен следующей страницы
-    GW-->>-Client: Список объектов (XML)
-```
-
----
-
-## SD-07: Метаданные объекта (HeadObject)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-
-    Client->>+GW: Запросить метаданные объекта
-    GW->>+AZ: Проверить права на чтение
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Получить метаданные
-    Note right of MD: Хранилище данных не вызывается —<br/>только метаданные.
-    MD-->>-GW: Размер, ETag, тип, дата изменения
-    GW-->>-Client: Заголовки (без тела файла)
-```
-
----
-
-## SD-08: Список бакетов (ListBuckets)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant MD as Метаданные
-
-    Client->>+GW: Получить список своих бакетов
-    GW->>+AZ: Проверить права пользователя
-    AZ-->>-GW: Разрешено
-    GW->>+MD: Запросить список бакетов
-    MD-->>-GW: Список бакетов (имя, дата создания)
-    GW-->>-Client: Список бакетов (XML)
-```
-
----
-
-## SD-09: Составная загрузка (Multipart Upload)
-
-```mermaid
-sequenceDiagram
-    actor Client as Клиент
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant DN as Хранилище данных
-    participant MD as Метаданные
-    participant KF as Kafka
-
-    rect rgb(230, 240, 255)
-        Note over Client,KF: Шаг 1: Открыть сессию загрузки
-        Client->>+GW: Начать составную загрузку
-        GW->>+AZ: Проверить права на запись
-        AZ-->>-GW: Разрешено
-        GW->>+DN: Открыть сессию загрузки
-        DN-->>-GW: Идентификатор сессии (upload_id)
-        GW-->>-Client: Сессия открыта (upload_id)
-    end
-
-    rect rgb(230, 255, 235)
-        Note over Client,KF: Шаг 2: Загрузить части (повторяется N раз)
-        loop Каждая часть файла
-            Client->>+GW: Загрузить часть №N
-            GW->>+AZ: Проверить права на запись
-            AZ-->>-GW: Разрешено
-            GW->>+DN: Сохранить часть №N
-            DN-->>-GW: Часть сохранена (контрольная сумма)
-            GW-->>-Client: Часть принята (ETag)
-        end
-    end
-
-    rect rgb(255, 245, 220)
-        Note over Client,KF: Шаг 3а: Завершить загрузку
-        Client->>+GW: Завершить загрузку (список частей)
-        GW->>+AZ: Проверить права на запись
-        AZ-->>-GW: Разрешено
-        GW->>+DN: Собрать части в один файл
-        DN-->>GW: Файл готов (blob_id, контрольная сумма)
-        DN->>KF: Файл записан на диск
-        deactivate DN
-        GW->>+MD: Зафиксировать новую версию объекта
-        MD-->>-GW: Версия создана
-        GW->>+AZ: Связать объект с бакетом в графе прав
-        AZ-->>-GW: Связь создана
-        GW-->>-Client: Загрузка завершена (ETag, version_id)
-    end
-
-    rect rgb(255, 230, 230)
-        Note over Client,KF: Шаг 3б: Отменить загрузку
-        Client->>+GW: Отменить загрузку
-        GW->>+AZ: Проверить права
-        AZ-->>-GW: Разрешено
-        GW->>+DN: Удалить временные части
-        DN-->>-GW: Части удалены
-        GW-->>-Client: Загрузка отменена (204)
-    end
-```
-
----
-
-## SD-10: Выдача прав доступа
-
-```mermaid
-sequenceDiagram
-    actor Admin as Владелец
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant N4 as Neo4j
-    participant KF as Kafka
-    participant RD as Redis
-
-    Admin->>+GW: Дать пользователю доступ к ресурсу
-    GW->>+AZ: Записать связь в граф прав
-    AZ->>+N4: Создать ребро (пользователь → ресурс)
-    N4-->>-AZ: Готово
-    AZ->>KF: Граф прав изменился
-    AZ-->>-GW: Права выданы
-    GW-->>-Admin: Успех
-
-    Note over KF: Асинхронно
-    KF->>+AZ: Инвалидировать кэш
-    AZ->>+RD: Удалить устаревшие решения из кэша
-    RD-->>-AZ: Готово
-    deactivate AZ
-```
-
----
-
-## SD-11: Отзыв прав доступа
-
-```mermaid
-sequenceDiagram
-    actor Admin as Владелец
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant N4 as Neo4j
-    participant KF as Kafka
-    participant RD as Redis
-
-    Admin->>+GW: Забрать доступ у пользователя
-    GW->>+AZ: Удалить связь из графа прав
-    AZ->>+N4: Удалить ребро (пользователь → ресурс)
-    N4-->>-AZ: Готово
-    AZ->>KF: Граф прав изменился
-    AZ-->>-GW: Права отозваны
-    GW-->>-Admin: Успех (204)
-
-    Note over KF: Асинхронно
-    KF->>+AZ: Инвалидировать кэш
-    AZ->>+RD: Удалить устаревшие решения из кэша
-    RD-->>-AZ: Готово
-    deactivate AZ
-```
-
----
-
-## SD-12: Проверка прав (Check — внутренний flow)
-
-```mermaid
-sequenceDiagram
-    participant GW as Шлюз
-    participant AZ as Авторизация
-    participant RD as Redis кэш TTL 30с
-    participant N4 as Neo4j граф прав
-    participant KF as Kafka аудит
-
-    GW->>+AZ: Проверить: может ли пользователь выполнить действие над ресурсом?
-    AZ->>+RD: Поиск в кэше
-
-    alt Кэш попал
-        RD-->>-AZ: Решение из кэша (разрешено / запрещено)
-    else Кэш промахнулся
-        RD-->>-AZ: Не найдено
-        AZ->>+N4: Обойти граф прав (транзитивно через группы и иерархию)
-        N4-->>-AZ: Авторизован: да / нет
-        AZ->>RD: Сохранить решение в кэш
-    end
-
-    AZ->>KF: Записать решение в аудит-лог
-    AZ-->>-GW: Разрешено / Запрещено
-```
-
----
-
-## SD-13: Kafka — подтверждение записи файла (object-stored)
-
-```mermaid
-sequenceDiagram
-    participant DN as Хранилище данных
-    participant KF as Kafka object-stored
-    participant MD as Метаданные
-
-    Note over DN: Срабатывает после<br/>сохранения файла на диск
-
-    DN->>+KF: Файл полностью записан на диск<br/>(blob_id, контрольная сумма, размер)
-
-    Note over KF,MD: Асинхронный резервный путь.<br/>По основному флоу Шлюз уже зафиксировал версию напрямую.<br/>Это — страховка на случай потери gRPC-вызова.
-
-    KF->>+MD: Проверить консистентность версии
-    MD-->>-MD: Версия уже есть? — ничего не делать.<br/>Нет? — восстановить из события.
-    deactivate KF
-```
-
----
-
-## SD-14: Kafka — удаление файла с диска (object-deleted)
-
-```mermaid
-sequenceDiagram
-    participant MD as Метаданные
-    participant KF as Kafka object-deleted
-    participant DN as Хранилище данных
-    participant AZ as Авторизация
-
-    Note over MD: Объект помечен удалённым в БД
-
-    MD->>+KF: Объект удалён<br/>(blob_id, object_id, ключ объекта)
-
-    Note over KF: Два независимых подписчика<br/>работают параллельно
-
-    par Удаление файла с диска
-        KF->>+DN: Удалить файл с диска
-        DN-->>-DN: Файл удалён (повторное удаление — не ошибка)
-    and Удаление прав из графа
-        KF->>+AZ: Удалить права объекта из графа
-        AZ-->>-AZ: Узел и все рёбра удалены (удаление несуществующего — не ошибка)
-    end
-
-    deactivate KF
-```
-
----
-
-## SD-15: Kafka — удаление бакета из графа (bucket-deleted)
-
-```mermaid
-sequenceDiagram
-    participant MD as Метаданные
-    participant KF as Kafka bucket-deleted
-    participant AZ as Авторизация
-
-    Note over MD: Бакет удалён из БД (был пустым)
-
-    MD->>+KF: Бакет удалён<br/>(bucket_id, имя бакета, владелец)
-
-    Note over KF: Хранилище данных не уведомляется —<br/>бакет был пустым, файлов на диске нет
-
-    KF->>+AZ: Очистить граф прав бакета
-    AZ-->>-AZ: Узел бакета и все его рёбра удалены из Neo4j<br/>(повторное удаление — не ошибка)
-    deactivate KF
-```
-
----
-
-## SD-16: Kafka — инвалидация кэша прав (auth-changes)
-
-```mermaid
-sequenceDiagram
-    participant AZ as Авторизация
-    participant KF as Kafka auth-changes
-    participant RD as Redis (кэш)
-
-    Note over AZ: Срабатывает при любом<br/>WriteTuple или DeleteTuple
-
-    AZ->>+KF: Граф прав изменился<br/>(какие ключи кэша устарели)
-
-    Note over KF: Авторизация читает собственный топик<br/>через фоновый процесс
-
-    KF->>+AZ: Получить подсказки по инвалидации
-    AZ->>+RD: Найти и удалить устаревшие ключи кэша
-    RD-->>-AZ: Ключи удалены
-    deactivate AZ
-    deactivate KF
-
-    Note over RD: Следующий Check по этому ресурсу<br/>пойдёт в Neo4j за свежим решением
-```
+Подпись actor как Owner в UI не заменяет admin-check. Текущий invalidator не даёт
+строгую немедленную гарантию; до нового протокола действует TTL-bound semantics.

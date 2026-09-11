@@ -1,54 +1,29 @@
-## Phase 0 — Синхронизация 🔄
-*Сейчас*
+# Roadmap
 
-Прежде чем писать код — договориться. Без этого будем переписывать.
+Актуализировано: 2026-09-11. Статус означает наличие кода в текущем checkout, а
+не только закрытый issue.
 
-- [ ] Описать контракт каждого сервиса → [Wiki / Services](https://github.com/alesplll/opens3-rebac/wiki/Services) (#14)
-- [ ] Согласовать .proto файлы между Gateway ↔ Metadata, Gateway ↔ Storage, Gateway ↔ AuthZ
-- [ ] Поднять локальное окружение: Docker Compose со всеми четырьмя сервисами
+| Область | Статус |
+|---|---|
+| Auth, Users | реализованы внутренние gRPC API; refresh revocation/security boundary требуют работ |
+| AuthZ | graph/cache/audit реализованы; strict revoke и inheritance не реализованы |
+| Metadata | catalog CRUD/versions реализованы; outbox/full versioning lifecycle не завершены |
+| Storage | single-node blob + multipart RPC реализованы; replication/Kafka cleanup не реализованы |
+| Quota | single-writer in-memory + Redis flush реализованы; idempotent reservations/distributed accounting не реализованы |
+| Gateway | не реализован |
+| S3 compatibility | не заявляется до Gateway, SigV4 и SDK E2E |
+| Distributed Storage | проект |
+| Kubernetes production deployment | проект |
 
----
+Приоритет следующих этапов:
 
-## Phase 1 — Скелет: загрузка и скачивание файла
-*MVP — система должна уметь класть и доставать байты*
+1. Исправить/проверить Metadata version insert и Quota failed flush.
+2. Утвердить Gateway operation→authorization table и внешний success barrier.
+3. Реализовать SigV4 или явно собственный HTTP auth contract.
+4. Реализовать Put/Get с immediate visibility и idempotent operation IDs.
+5. Добавить transactional outbox и version-aware cleanup.
+6. Реализовать multipart orchestration/versioning и SDK E2E.
+7. Только затем вводить replication, placement и production Kubernetes.
 
-- [ ] **AuthZ:** `Check(user, action, resource)` — базовая проверка, owner всегда может всё
-- [ ] **Metadata:** создать бакет, зарегистрировать объект, получить метаданные
-- [ ] **Storage:** записать blob на диск, прочитать по blob_id
-- [ ] **Gateway:** `PUT /{bucket}/{key}` и `GET /{bucket}/{key}` — конец к концу работает
-
-**Критерий:** через curl загрузили файл, скачали тот же файл. Всё.
-
----
-
-## Phase 2 — Базовые операции
-*Система становится полноценным хранилищем*
-
-- [ ] Создание и удаление бакетов (#4)
-- [ ] Удаление объектов + Kafka-события `ObjectDeleted` (#9)
-- [ ] Права доступа к бакету: owner / viewer / editor (#5)
-- [ ] Версионирование объектов (#8)
-
----
-
-## Phase 3 — Продвинутые фичи
-*Делаем систему удобной*
-
-- [ ] Multipart upload для больших файлов (#7)
-- [ ] Ограниченный доступ: шеринг на уровне объекта (#6)
-- [ ] Шеринг файлов между пользователями (#12)
-- [ ] S3-совместимость: заголовки и поведение как у AWS (#13)
-
----
-
-## Phase 4 — Операционная зрелость
-*Система готова к реальной нагрузке*
-
-- [ ] Аудит доступа: кто, когда, что сделал (#11)
-- [ ] Мониторинг: Prometheus + Grafana (#10)
-- [ ] E2E тесты на основные сценарии
-- [ ] README с инструкцией "как запустить за 5 минут"
-
----
-
-**Принцип:** каждая фаза заканчивается чем-то работающим. Не "написали код", а "вот демо".
+Устаревшие issues могут быть закрыты или помечены superseded владельцем после
+сверки; сам Roadmap не меняет их статус автоматически.
