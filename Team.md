@@ -1,13 +1,8 @@
 # Распределение ролей
 
-> Роли и имена на этой странице требуют подтверждения владельцев проекта. Они не
-> выводятся из исходного кода; расхождения с README не исправляются автоматически.
-
 | Разработчик | Роль | Сервис |
 |-------------|------|--------|
-| **Илья** | Storage | Data Nodes (WAL, репликация) |
-| **Максим** | Gateway | API Gateway (S3 API) |
-| **Аня** | Metadata | Metadata Service (PostgreSQL) |
+| **Илья** | Storage, Gateway, Metadata | Data Nodes (WAL, репликация), API Gateway (S3 API), Metadata Service (PostgreSQL) |
 | **Леша** | AuthZ | ReBAC Engine (Neo4j) + Observability |
 
 [Подробности → Roadmap](Roadmap)
