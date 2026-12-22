@@ -49,5 +49,6 @@ actor authentication
 → response
 ```
 
-Подпись actor как Owner в UI не заменяет admin-check. Текущий invalidator не даёт
-строгую немедленную гарантию; до нового протокола действует TTL-bound semantics.
+Подпись actor как Owner в UI не заменяет admin-check. В версии из #67
+AuthZ меняет отношение, версии и outbox одной транзакцией. Новые проверки
+после успешного отзыва видят обновлённые версии независимо от задержки Kafka.
