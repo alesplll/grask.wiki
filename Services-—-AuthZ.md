@@ -11,7 +11,7 @@ Permission hierarchy: `admin > delete > create > write > read`. Текущий c
 следует через MEMBER_OF и ищет HAS_PERMISSION на точно запрошенном resource.
 PARENT_OF можно записать, но inheritance bucket → object пока не реализован.
 
-В реализации [#67](https://github.com/alesplll/opens3-rebac/issues/67)
+В реализации [#67](https://github.com/alesplll/grask/issues/67)
 после успешного отзыва допустимо 0 устаревших ALLOW для новых проверок.
 Параллельные проверки сверяют версии членства и ресурса перед принятием
 решения. Redis хранит решения до 30 секунд без продления срока жизни.
@@ -21,5 +21,5 @@ Compose запускает `authz-invalidator`, который доставля�
 в `auth-changes` и удаляет старые версии из Redis. В этот же топик AuthZ
 напрямую отправляет аудит решений. Задержка Kafka не продлевает доступ.
 
-Подробнее: [AuthZ README](https://github.com/alesplll/opens3-rebac/blob/main/services/authz/README.md)
-и [Cache Strategy](https://github.com/alesplll/opens3-rebac/wiki/%5B%3F%5D-AuthZ-%E2%80%90-Cache-Strategy).
+Подробнее: [AuthZ README](https://github.com/alesplll/grask/blob/main/services/authz/README.md)
+и [Cache Strategy](https://github.com/alesplll/grask/wiki/%5B%3F%5D-AuthZ-%E2%80%90-Cache-Strategy).

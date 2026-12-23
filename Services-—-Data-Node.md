@@ -19,4 +19,4 @@ Kafka cleanup consumer, multi-node replication и placement пока не реа
 Delete marker не должен удалять blobs historical versions. Permanent delete/GC
 адресует конкретные version/blob IDs.
 
-Подробнее: [Storage README](https://github.com/alesplll/opens3-rebac/blob/main/services/storage/README.md).
+Подробнее: [Storage README](https://github.com/alesplll/grask/blob/main/services/storage/README.md).

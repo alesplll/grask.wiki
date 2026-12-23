@@ -1,8 +1,8 @@
-# OpenS3-ReBAC Wiki
+# Grask Wiki
 
 Актуализировано: 2026-09-11.
 
-OpenS3-ReBAC — учебный монорепозиторий внутренних сервисов объектного хранилища с
+Grask — учебный монорепозиторий внутренних сервисов объектного хранилища с
 ReBAC-авторизацией. Сейчас реализованы Auth, Users, AuthZ, Metadata, Storage и
 Quota. Внешний Gateway отсутствует, поэтому checkout пока не предоставляет готовый
 S3 HTTP endpoint для стандартных SDK.
@@ -22,5 +22,5 @@ versioning lifecycle, Gateway orchestration и часть Kafka cleanup оста
 - [[Team]] — роли, требующие подтверждения владельцами.
 
 Основная документация запуска находится в
-[README](https://github.com/alesplll/opens3-rebac/blob/main/README.md) и
-[GETTING_STARTED](https://github.com/alesplll/opens3-rebac/blob/main/GETTING_STARTED.md).
+[README](https://github.com/alesplll/grask/blob/main/README.md) и
+[GETTING_STARTED](https://github.com/alesplll/grask/blob/main/GETTING_STARTED.md).

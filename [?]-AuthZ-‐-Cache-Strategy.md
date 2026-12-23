@@ -1,6 +1,6 @@
 # Кэш решений AuthZ
 
-Гарантии для реализации [#67](https://github.com/alesplll/opens3-rebac/issues/67)
+Гарантии для реализации [#67](https://github.com/alesplll/grask/issues/67)
 в ветке `fix/authz-revoke-67` применяются после обновления всех экземпляров AuthZ.
 
 **Гарантия отзыва.** После успешного `DeleteTuple` допустимо **0 устаревших ALLOW**

@@ -51,7 +51,7 @@ external multipart ETag хранятся как разные значения.
 
 ## Лимиты
 
-Default `100 buckets` — настройка OpenS3, не текущий AWS default. AWS general
+Default `100 buckets` — настройка Grask, не текущий AWS default. AWS general
 purpose bucket quota по умолчанию составляет 10 000, а максимальный multipart
-object — 48.8 TiB. OpenS3 вправе иметь меньшие limits, если они явно названы
+object — 48.8 TiB. Grask вправе иметь меньшие limits, если они явно названы
 локальными.

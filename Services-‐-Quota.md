@@ -18,8 +18,8 @@ Failed flush возвращает entries в dirty set для retry. Development
 DeleteSubject реализован, но delete должен координироваться с уже начавшимся
 snapshot/flush, чтобы старое значение не появилось снова.
 
-100 buckets и 10 GiB — defaults OpenS3, если заданы конфигурацией. Это не текущие
+100 buckets и 10 GiB — defaults Grask, если заданы конфигурацией. Это не текущие
 лимиты AWS. Внешний error mapping 400/507 также является решением Gateway, а не
 универсальным S3 contract.
 
-Подробнее: [Quota README](https://github.com/alesplll/opens3-rebac/blob/main/services/quota/README.md).
+Подробнее: [Quota README](https://github.com/alesplll/grask/blob/main/services/quota/README.md).
