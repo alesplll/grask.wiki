@@ -8,7 +8,7 @@
 | Storage | Go | 50053 | реализован single-node | filesystem |
 | Users | Go | 50054 | реализован | PostgreSQL |
 | Quota | Rust | 50055 | реализован single-writer | Redis |
-| Gateway | Go | 8080 | планируется | все внутренние API |
+| Gateway | Go | 8080 | PUT, GET, HEAD, DELETE | Metadata, Storage |
 | Placement | не выбран | — | проект | distributed Storage |
 
 - [[Services-—-Gateway]]

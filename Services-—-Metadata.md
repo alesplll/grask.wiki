@@ -10,30 +10,26 @@ Metadata хранит buckets, objects, versions, `current_version_id`,
 
 ## Текущее состояние
 
-CreateObjectVersion использует sync flow и создаёт committed version. Каждая
-version получает монотонный `version_number` под блокировкой object row. Bucket
-versioning mode как внешний S3 feature пока не реализован полностью.
+CreateObjectVersion регистрирует версию после записи файла в Storage и обновляет
+указатель текущей версии под блокировкой строки объекта. Версионирование задаётся
+при создании бакета через `versioning_enabled`. По умолчанию оно выключено.
 
-Delete object/bucket сейчас изменяет DB, затем напрямую отправляет Kafka event.
-Это best-effort: если publish не удался после commit, durable retry record нет.
+## Удаление и очистка
 
-## Целевой outbox
+В бакете с версионированием обычный DELETE создаёт маркер. Текущий GET возвращает
+404, а предыдущие версии доступны по UUID. Запрос с `version_id` окончательно
+удаляет выбранную версию. Без версионирования удаление ключа ставит в очередь
+очистку всех его файлов.
 
-Business state и outbox row фиксируются в одной transaction. Relay повторяет
-публикацию, consumer deduplicates по event ID. Payload содержит стабильные object,
-version и blob IDs до удаления catalog references.
+Metadata фиксирует изменение каталога и команды очистки в одной транзакции.
+Событие `object-deleted` содержит `event_id`, `generation`, `object_id`,
+`version_id`, `blob_id` и `retire_object`. Поколение равно UUID объекта.
+При удалении последнего маркера команда может содержать пустой `blob_id`.
+Событие `bucket-deleted` с полями `bucket_id` и `bucket_name` публикуется
+напрямую после фиксации транзакции.
 
-Текущий object-deleted payload содержит только `object_id` и current `blob_id`;
-bucket-deleted — `bucket_id` и `bucket_name`. Он не содержит произвольно
-предполагаемые key/owner/timestamp fields.
+## Видимость изменений
 
-Удаление object с несколькими versions не может физически очистить все blobs по
-одному current blob ID. Для versioning нужны delete marker, permanent version
-delete и отдельный GC plan.
-
-## Consistency
-
-После внешнего успешного PUT committed current version уже видима для
-GET/HEAD/LIST. Pending overwrite не скрывает предыдущую committed version. Object
-DELETE имеет сильную видимость; eventual остаётся для physical GC и некоторых
-bucket configuration операций.
+После успешного PUT новая версия доступна сразу. После обычного DELETE ключ
+скрыт из текущих GET, HEAD и списка Metadata. Физическая очистка и отзыв прав
+выполняются асинхронно. [Подробности](https://github.com/alesplll/grask/blob/main/services/metadata/README.md).

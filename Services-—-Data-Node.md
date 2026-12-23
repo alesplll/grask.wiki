@@ -15,8 +15,8 @@ ID в текущем flow совпадает с upload ID. Storage не ждёт
 Full-blob MD5 — внутренний checksum, а не универсальный S3 multipart ETag.
 Minimum 5 MiB применяется на Complete ко всем выбранным parts, кроме последней.
 
-Kafka cleanup consumer, multi-node replication и placement пока не реализованы.
-Delete marker не должен удалять blobs historical versions. Permanent delete/GC
-адресует конкретные version/blob IDs.
+Обработчик `storage-cleanup` получает команды из Kafka и вызывает DeleteObject
+для конкретного blob_id. Маркер удаления сохраняет исторические файлы. Репликация
+и распределение данных между узлами входят в планы развития.
 
 Подробнее: [Storage README](https://github.com/alesplll/grask/blob/main/services/storage/README.md).

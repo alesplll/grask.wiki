@@ -2,10 +2,10 @@
 
 ## Текущий runtime
 
-- AuthZ публикует decisions/tuple events best-effort в один configured topic;
-- Metadata после DB delete напрямую публикует object/bucket event;
-- Storage и AuthZ cleanup consumers не образуют завершённый end-to-end cascade;
-- Quota accounting consumers пока не являются надёжным backup path.
+- AuthZ записывает изменения прав в outbox Neo4j. Аудит решений отправляется отдельно.
+- Metadata публикует команды удаления объектов через outbox PostgreSQL. Для бакетов пока действует прямая публикация после фиксации изменений.
+- Обработчики `storage-cleanup` и `authz-cleanup` обрабатывают команды независимо. Первый удаляет указанный файл, второй отзывает права окончательно удалённого поколения.
+- Quota периодически сохраняет расход в Redis.
 
 Retries и Kafka acknowledgements не закрывают разрыв `DB commit → publish`. Если
 процесс остановился в этом окне, DB уже изменена, а сообщения нет.

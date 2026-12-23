@@ -1,9 +1,15 @@
 # Gateway
 
-Статус: **проектируется; кода сервиса в текущем checkout нет**.
+Gateway предоставляет HTTP API Grask по адресу `127.0.0.1:8080`.
+Маршрут `/objects/{bucket}/{key}` принимает PUT, GET, HEAD и DELETE.
+Для чтения или удаления конкретной версии укажите `?versionId=<UUID>`.
+Бакет создаётся через gRPC API Metadata.
 
-Gateway станет внешней HTTP/S3 границей и будет оркестрировать Auth, AuthZ,
-Metadata, Storage и Quota.
+Gateway обращается к Metadata и Storage. Интеграция проверок Auth, AuthZ и Quota
+находится в разработке. До её завершения ограничьте доступ локальным интерфейсом.
+[Запуск и примеры запросов](https://github.com/alesplll/grask/blob/main/services/gateway/README.md).
+
+Следующие разделы описывают требования к дальнейшей разработке.
 
 ## До заявления S3 compatibility
 
@@ -17,10 +23,10 @@ Metadata, Storage и Quota.
 
 ## Authorization policy
 
-Entity `bucket:<name>` и `object:<bucket>/<key>` различны. Для нового key проверка
-должна идти по bucket policy; overwrite может требовать bucket permission,
-object permission или оба — это нужно зафиксировать до реализации. Строка
-`object:<bucket>` не является bucket entity.
+Для нового ключа требуется право записи в бакет. Для существующего объекта
+используется ресурс `object:<object_id>`, где UUID выдаёт Metadata. При повторном
+создании ключа после окончательного удаления UUID меняется. Для перезаписи
+предстоит согласовать сочетание прав на бакет и объект.
 
 Grant/revoke выполняется только после admin-check инициатора. Внутренний WriteTuple
 не должен становиться публичным незащищённым endpoint.

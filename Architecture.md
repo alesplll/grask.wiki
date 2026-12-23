@@ -1,27 +1,20 @@
 # Architecture
 
-Актуализировано: 2026-09-11.
-
-## Текущий runtime
+## Как устроен Grask
 
 ```text
-Auth ──gRPC──> Users ──> PostgreSQL
- │
- └────────────> Redis (login attempts)
+HTTP → Gateway ┬→ Metadata → PostgreSQL → outbox удаления объектов → Kafka
+               └→ Storage → файловая система
 
-AuthZ ──> Neo4j
-  ├────> Redis (decision cache)
-  └────> Kafka (best-effort events)
-
-Metadata ──> PostgreSQL
-    └──────> Kafka (delete event после DB change, без outbox)
-
-Storage ──> local filesystem
-Quota ────> in-memory DashMap ──periodic flush──> Redis
+Auth → Users → PostgreSQL
+     └→ Redis (сессии и попытки входа)
+AuthZ → Neo4j (права и очередь изменений), Redis (кэш решений), Kafka (события)
+Quota → DashMap → периодическая запись в Redis
 ```
 
-Gateway и multi-node Storage пока отсутствуют. Текущий Metadata/Storage можно
-вызывать по gRPC, но это ещё не S3-compatible end-to-end system.
+Gateway передаёт поток данных одному узлу Storage и регистрирует версию в Metadata
+до подтверждения PUT. Сервисы Auth, AuthZ и Quota доступны по gRPC. Их подключение
+к HTTP-запросам входит в следующий этап разработки.
 
 ## Целевой внешний write contract
 
@@ -50,10 +43,11 @@ physical blob GC — отдельная операция.
 
 ## События
 
-DB change и Kafka publish не атомарны без transactional outbox. Целевая модель:
-business state + outbox row в одной DB transaction, relay с at-least-once delivery,
-idempotent consumers. Resource events несут стабильный generation/version ID,
-чтобы позднее удаление не затронуло новый объект с тем же bucket/key.
+При окончательном удалении объекта Metadata меняет каталог и записывает команды
+очистки в одной транзакции PostgreSQL. После подтверждения Kafka процесс доставки
+удаляет команду из очереди. Повторная доставка безопасна благодаря адресации файлов
+по blob_id и прав по UUID поколения. Для удаления бакета пока используется прямая
+публикация после фиксации в базе.
 
 ## Распределённое хранение
 

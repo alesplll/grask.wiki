@@ -1,29 +1,25 @@
 # Roadmap
 
-Актуализировано: 2026-09-11. Статус означает наличие кода в текущем checkout, а
-не только закрытый issue.
+## Реализовано
 
-| Область | Статус |
+| Область | Возможности |
 |---|---|
-| Auth, Users | реализованы внутренние gRPC API; refresh revocation/security boundary требуют работ |
-| AuthZ | graph/cache/audit реализованы; strict revoke и inheritance не реализованы |
-| Metadata | catalog CRUD/versions реализованы; outbox/full versioning lifecycle не завершены |
-| Storage | single-node blob + multipart RPC реализованы; replication/Kafka cleanup не реализованы |
-| Quota | single-writer in-memory + Redis flush реализованы; idempotent reservations/distributed accounting не реализованы |
-| Gateway | не реализован |
-| S3 compatibility | не заявляется до Gateway, SigV4 и SDK E2E |
-| Distributed Storage | проект |
-| Kubernetes production deployment | проект |
+| Auth и Users | Учётные записи, JWT, ротация и отзыв refresh-токенов |
+| AuthZ | Граф прав, версии кэша, отзыв доступа и аудит |
+| Metadata | Каталог бакетов и версий, маркеры удаления, outbox для очистки объектов |
+| Storage | Хранение на одном узле, составная загрузка через gRPC, очистка по UUID файла |
+| Quota | Резервирование и учёт ресурсов в одной активной реплике, запись в Redis |
+| Gateway | HTTP PUT, GET, HEAD и DELETE, включая операции с выбранной версией |
 
-Приоритет следующих этапов:
+## Следующие этапы
 
-1. Исправить/проверить Metadata version insert и Quota failed flush.
-2. Утвердить Gateway operation→authorization table и внешний success barrier.
-3. Реализовать SigV4 или явно собственный HTTP auth contract.
-4. Реализовать Put/Get с immediate visibility и idempotent operation IDs.
-5. Добавить transactional outbox и version-aware cleanup.
-6. Реализовать multipart orchestration/versioning и SDK E2E.
-7. Только затем вводить replication, placement и production Kubernetes.
+1. Согласовать HTTP-контракт и подключить Gateway к Auth, AuthZ и Quota.
+2. Добавить управление бакетами и список объектов через HTTP. Проверить выдачу и отзыв доступа двумя пользователями.
+3. Обеспечить идемпотентность записи по идентификатору операции, восстановление после сбоев и сверку квот.
+4. Проверить установку, резервное копирование и восстановление для первого релиза.
 
-Устаревшие issues могут быть закрыты или помечены superseded владельцем после
-сверки; сам Roadmap не меняет их статус автоматически.
+Дальнейшие направления включают составную загрузку через Gateway, управление
+версионированием, проверку совместимости с S3-клиентами, репликацию, размещение
+данных между узлами и развёртывание в Kubernetes.
+
+[Открытые задачи Grask](https://github.com/alesplll/grask/issues)
