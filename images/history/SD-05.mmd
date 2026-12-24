@@ -1,0 +1,26 @@
+sequenceDiagram
+    actor Client as Клиент
+    participant GW as Шлюз
+    participant AZ as Авторизация
+    participant MD as Метаданные
+    participant KF as Kafka
+
+    Client->>+GW: Удалить бакет
+    GW->>+AZ: Проверить права на удаление
+    AZ-->>-GW: Разрешено
+    GW->>+MD: Удалить бакет
+
+    alt Бакет не пустой
+        MD-->>-GW: Ошибка — бакет не пуст
+        GW-->>Client: 409 Конфликт
+    else Бакет пустой
+        MD->>KF: Бакет удалён из БД
+        MD-->>-GW: Успех
+        GW-->>Client: Успех (204)
+        Note over KF: Асинхронно
+        KF->>+AZ: Очистить граф прав бакета
+        AZ-->>-AZ: Узел бакета и все рёбра удалены
+    end
+
+    deactivate GW
+    deactivate MD
