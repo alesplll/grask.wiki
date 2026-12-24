@@ -37,4 +37,4 @@ current object, но не является событием удаления his
 
 ![Исходный рисунок Kafka](https://github.com/user-attachments/assets/17b977f2-97d9-438d-b5f4-7b3072e46333)
 
-[[Diagram-History]] · [[Architecture-‐-Sequence-Diagrams]]
+[Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History) · [Как проходят запросы](https://github.com/alesplll/grask/wiki/Sequence-Diagrams)

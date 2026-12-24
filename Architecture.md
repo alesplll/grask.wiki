@@ -30,7 +30,7 @@ flowchart TD
 
 ## Кто получает доступ
 
-Auth проверяет учётную запись через Users. Gateway получает UUID и срок действия access JWT через Auth и выпускает временный ключ SigV4. При чтении обычным пользователем Gateway получает UUID объекта и версии из Metadata, проверяет READ в AuthZ и запрашивает именно эту версию. Администратор установки имеет полный доступ независимо от отношений в графе. Подробнее на страницах [[Accounts]] и [[Services-—-AuthZ]].
+Auth проверяет учётную запись через Users. Gateway получает UUID и срок действия access JWT через Auth и выпускает временный ключ SigV4. При чтении обычным пользователем Gateway получает UUID объекта и версии из Metadata, проверяет READ в AuthZ и запрашивает именно эту версию. Администратор установки имеет полный доступ независимо от отношений в графе. Подробнее на страницах [Auth и Users](https://github.com/alesplll/grask/wiki/Accounts) и [AuthZ](https://github.com/alesplll/grask/wiki/AuthZ).
 
 ## Запись и удаление
 
@@ -38,7 +38,7 @@ Auth проверяет учётную запись через Users. Gateway п
 
 Обычный DELETE в бакете с версионированием создаёт маркер. История остаётся доступна администратору. При окончательном удалении Metadata сохраняет команды очистки в той же транзакции, что и изменение каталога. Обработчики Kafka удаляют файлы по `blob_id` и права по UUID окончательно удалённого объекта. Для бакетов событие пока отправляется напрямую после транзакции.
 
-[[Architecture-‐-Sequence-Diagrams]] · [[Services-—-Utils-—-Kafka]] · [[Design-Notes]]
+[Как проходят запросы](https://github.com/alesplll/grask/wiki/Sequence-Diagrams) · [События Kafka](https://github.com/alesplll/grask/wiki/Kafka) · [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes)
 
 ## Исходный рисунок архитектуры
 
@@ -46,4 +46,4 @@ Auth проверяет учётную запись через Users. Gateway п
 
 ![Первоначальная архитектура Grask](https://github.com/user-attachments/assets/6f5eb24c-b033-4afa-ad09-32639f53cc03)
 
-В [[Diagram-History]] сохранены ранние варианты, схемы графа прав и репликации, а также все 16 исходных последовательностей.
+В [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History) сохранены ранние варианты, схемы графа прав и репликации, а также все 16 исходных последовательностей.

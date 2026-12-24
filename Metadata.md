@@ -1,4 +1,4 @@
-# Metadata Service
+# Metadata
 
 Go gRPC catalog service на порту 50052. Source of truth —
 `shared/api/metadata/v1/metadata.proto`, schema — `services/metadata/migrations`.

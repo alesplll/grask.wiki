@@ -1,4 +1,4 @@
-# Services
+# Сервисы и порты Grask
 
 | Сервис | Язык | Порт | Состояние | Зависимости |
 |---|---|---:|---|---|
@@ -13,13 +13,13 @@
 
 Порты указаны для локального Compose. Порты 50050, 50054 и 8080 привязаны к `127.0.0.1`. Остальные перечисленные gRPC-порты опубликованы без такого ограничения. Ограничьте доступ к ним доверенной сетью.
 
-- [[Accounts]] — Auth и Users
-- [[Services-—-Gateway]]
-- [[Services-—-Metadata]]
-- [[Services-—-AuthZ]]
-- [[Services-—-Data-Node]]
-- [[Services-‐-Quota]]
-- [[Services-—-Utils-—-Kafka]]
+- [Auth и Users](https://github.com/alesplll/grask/wiki/Accounts)
+- [Gateway](https://github.com/alesplll/grask/wiki/Gateway)
+- [Metadata](https://github.com/alesplll/grask/wiki/Metadata)
+- [AuthZ](https://github.com/alesplll/grask/wiki/AuthZ)
+- [Storage](https://github.com/alesplll/grask/wiki/Storage)
+- [Quota](https://github.com/alesplll/grask/wiki/Quota)
+- [События Kafka](https://github.com/alesplll/grask/wiki/Kafka)
 
 Standard gRPC Health во многих сервисах получает SERVING при старте процесса и не
 равен динамической проверке всех зависимостей. Реальный readiness contract нужно

@@ -1,6 +1,6 @@
 # Как проходят запросы в Grask
 
-Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/f7ca6b9/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [[Diagram-History]]. Проектные варианты собраны в [[Design-Notes]].
+Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/f7ca6b9/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History). Проектные варианты собраны в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
 
 ## Вход и получение ключа
 

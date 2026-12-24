@@ -1,6 +1,6 @@
-# Metadata-authoritative pending/finalize
+# Вариант фиксации версии через pending и finalize в Metadata
 
-Статус: проектный вариант, не текущий runtime.
+**Предложение.** В текущей реализации Gateway сохраняет файл в Storage и затем создаёт версию в Metadata. Ниже описан один из вариантов изменения этого порядка. См. [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
 
 ## Протокол
 

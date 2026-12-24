@@ -8,10 +8,10 @@ Grask хранит объекты и их версии. Владелец уст�
 
 В корне репозитория выполните `make smoke-gateway-local`. Понадобятся Docker с Compose 2.24+, Make, Python 3 и Go 1.26.12 для клиента проверки. Команда собирает сервисы, создаёт локальные ключи и тестовые бакеты, проверяет передачу данных и удаление версий. На слабом компьютере сборка может занять значительные ресурсы. Остановить сервисы с сохранением томов можно через `make down`.
 
-- [Установка и порты](https://github.com/alesplll/grask/blob/main/GETTING_STARTED.md) · [[Services-—-Gateway]] · [[Accounts]]
-- [[Architecture]] · [[Architecture-‐-Sequence-Diagrams]] · [[Services]] · [[Glossary]]
-- [[Основная-проблема-доставки-и-варианты-ее-решения]] · [[Design-Notes]] · [[Diagram-History]]
-- [[Roadmap]] · [[Team]] · [Проверки CI](https://github.com/alesplll/grask/blob/main/docs/ci.md)
+- [Установка и порты](https://github.com/alesplll/grask/blob/main/GETTING_STARTED.md) · [Gateway](https://github.com/alesplll/grask/wiki/Gateway) · [Auth и Users](https://github.com/alesplll/grask/wiki/Accounts)
+- [Архитектура](https://github.com/alesplll/grask/wiki/Architecture) · [Как проходят запросы](https://github.com/alesplll/grask/wiki/Sequence-Diagrams) · [Сервисы и порты](https://github.com/alesplll/grask/wiki/Services) · [Словарь](https://github.com/alesplll/grask/wiki/Glossary)
+- [Запись в БД и публикация в Kafka](https://github.com/alesplll/grask/wiki/Database-and-Kafka) · [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes) · [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History)
+- [Дорожная карта](https://github.com/alesplll/grask/wiki/Roadmap) · [Распределение ролей](https://github.com/alesplll/grask/wiki/Team-History) · [Проверки CI](https://github.com/alesplll/grask/blob/main/docs/ci.md)
 
 **Границы версии.** Используйте доверенную сеть. Внутренние gRPC-порты не предназначены для публичного доступа. Пока нет HTTP-списка объектов, multipart через Gateway, автоматического учёта квот при загрузке и веб-консоли.
 

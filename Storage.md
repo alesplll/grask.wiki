@@ -1,4 +1,4 @@
-# Storage / Data Node
+# Storage
 
 Go gRPC blob store на порту 50053. Текущая реализация single-node: она знает
 `blob_id`/`upload_id`, но не bucket/key/user.

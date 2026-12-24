@@ -1,4 +1,4 @@
-# Quota Service
+# Quota
 
 Rust gRPC-сервис на порту 50055. Текущий hot state хранится в DashMap одного
 процесса и периодически записывается в Redis.

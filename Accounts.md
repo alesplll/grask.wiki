@@ -25,4 +25,4 @@ python -m examples.grask_session session reader@example.com
 
 Статические ключи установки и временные пары независимы. `make gateway-keys` создаёт `.gateway.env` и `.auth.local.env`. Выполните команду перед прямым запуском Compose. Цели `make up-gateway` и `make up-services` делают это автоматически. Не публикуйте эти файлы и полный вывод `docker compose config`.
 
-[Клиент](https://github.com/alesplll/grask/blob/main/examples/grask_session.py) · [Auth](https://github.com/alesplll/grask/blob/main/services/auth/README.md) · [Users](https://github.com/alesplll/grask/blob/main/services/users/README.md) · [[Services-—-Gateway]]
+[Клиент](https://github.com/alesplll/grask/blob/main/examples/grask_session.py) · [Auth](https://github.com/alesplll/grask/blob/main/services/auth/README.md) · [Users](https://github.com/alesplll/grask/blob/main/services/users/README.md) · [Gateway](https://github.com/alesplll/grask/wiki/Gateway)

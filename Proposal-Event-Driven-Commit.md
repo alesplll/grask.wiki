@@ -1,7 +1,6 @@
-# Event-driven commit with outbox/inbox
+# Вариант фиксации версии через события, outbox и inbox
 
-Статус: проектный вариант. Асинхронность внутри не ослабляет внешний success
-contract.
+**Предложение.** В текущей реализации Gateway сохраняет файл в Storage и затем создаёт версию в Metadata. Ниже описан один из вариантов изменения этого порядка. См. [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
 
 ## Durable state machine
 
