@@ -5,7 +5,7 @@ Rust gRPC-сервис на порту 50055. Текущий hot state хран�
 
 `CheckQuota` — check-and-reserve. Allowed ответ уже увеличил usage пользователя и,
 если передан, bucket. Повторный `UpdateUsage(+delta)` начислит расход дважды. При
-неуспехе целевой операции выполняется компенсация `UpdateUsage(-delta)`.
+неуспехе операции вызывающий сервис должен компенсировать резерв через `UpdateUsage(-delta)`. Gateway эту схему пока не вызывает.
 
 Операции одной DashMap entry синхронизированы внутри процесса. User и bucket
 резервируются двумя шагами; это не distributed transaction. Несколько active
@@ -18,8 +18,6 @@ Failed flush возвращает entries в dirty set для retry. Development
 DeleteSubject реализован, но delete должен координироваться с уже начавшимся
 snapshot/flush, чтобы старое значение не появилось снова.
 
-100 buckets и 10 GiB — defaults Grask, если заданы конфигурацией. Это не текущие
-лимиты AWS. Внешний error mapping 400/507 также является решением Gateway, а не
-универсальным S3 contract.
+По умолчанию Quota задаёт на пользователя 100 бакетов и 10 ГиБ. Это настройки отдельного сервиса. В Gateway лимит одной операции задаёт `GATEWAY_MAX_OBJECT_BYTES`. Код 507 при записи означает нехватку места в Storage.
 
 Подробнее: [Quota README](https://github.com/alesplll/grask/blob/main/services/quota/README.md).

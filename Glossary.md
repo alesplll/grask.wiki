@@ -1,10 +1,10 @@
 # Glossary
 
 - **Blob** — immutable bytes в Storage, адресуемые blob ID.
-- **Object** — catalog identity `(bucket, key)` в Metadata.
+- **Object** — объект каталога с UUID поколения. Пара `(bucket, key)` задаёт путь. Повторное создание после окончательного удаления даёт новый UUID.
 - **Version** — конкретное состояние object с непрозрачным external version ID и
   внутренним порядком.
-- **Current version** — version, которую возвращает обычный GET.
+- **Current version** — версия, на которую указывает каталог. Если это маркер удаления, обычный GET не возвращает байты.
 - **Delete marker** — current marker без blob; скрывает object, но не удаляет
   historical versions.
 - **Operation ID** — стабильный идентификатор одной повторяемой команды. Не равен
@@ -13,8 +13,7 @@
   себе не дедуплицирует мутации.
 - **ETag** — validator/идентификатор representation согласно выбранному S3 режиму;
   не универсальный MD5 и не operation ID.
-- **Strong read-after-write visibility** — после окончательного успеха следующий
-  read/list видит результат.
+- **Strong read-after-write visibility** — требование к видимости изменений после успешной записи. HTTP LIST пока в разработке.
 - **Eventual consistency** — при доставке обновлений и отсутствии новых конфликтов
   replicas со временем сходятся; термин не задаёт конкретную задержку.
 - **2PC** — протокол атомарного решения commit/abort участников. Сам по себе не

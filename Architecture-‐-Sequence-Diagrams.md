@@ -1,54 +1,124 @@
-# Нормативные последовательности
+# Как проходят запросы в Grask
 
-Диаграммы задают требования к развитию Gateway. Реализованные операции описаны на странице [[Services-—-Gateway]].
+Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/f7ca6b9/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [[Diagram-History]]. Проектные варианты собраны в [[Design-Notes]].
 
-## PutObject
+## Вход и получение ключа
 
-```text
-Client → Gateway: signed/authenticated PUT
-Gateway → AuthZ: check agreed bucket/object policy
-Gateway → Quota: CheckQuota(+delta) [резерв создан]
-Gateway → Storage: StoreObject(stream)
-Storage → Gateway: durable blob result
-Gateway → Metadata: create committed version/current pointer
-Metadata → Gateway: committed and visible
-Gateway → Client: success
+```mermaid
+sequenceDiagram
+    actor C as Клиент
+    participant A as Auth
+    participant U as Users
+    participant R as Redis
+    participant G as Gateway
+    C->>A: Login
+    A->>U: ValidateCredentials
+    U-->>A: UUID пользователя
+    A->>R: Сохранить refresh-сессию
+    A-->>C: refresh JWT
+    C->>A: GetAccessToken
+    A->>R: Проверить сессию
+    A-->>C: access JWT
+    C->>G: POST /_grask/credentials с Bearer
+    G->>A: GetIdentity
+    A-->>G: UUID и срок действия
+    G-->>C: Временная пара ключей SigV4
 ```
 
-При ошибке после quota reservation Gateway компенсирует `-delta`; orphan blob
-попадает в durable cleanup. После client success немедленный GET/HEAD/LIST видит
-version.
+## PUT администратора
 
-## Overwrite
-
-Metadata сохраняет предыдущий current, пока новая version pending. GET читает
-старую committed version. После durable write Metadata атомарно меняет current;
-только затем возвращается success.
-
-## Multipart
-
-Initiate создаёт Metadata tracking и Storage session, связанный с
-bucket/key/initiator. Parts можно загружать параллельно и перезаписывать по номеру.
-На Complete проверяются ordered list, checksum и minimum size всех частей кроме
-последней. Storage commit → Metadata finalize → success. Retry Complete возвращает
-тот же durable terminal result.
-
-## DeleteObject при versioning
-
-Metadata атомарно добавляет delete marker и делает его current. После success
-обычный GET возвращает 404. Historical versions/blobs сохраняются. Permanent
-delete конкретной version создаёт отдельную GC-команду через outbox.
-
-## Grant/revoke
-
-```text
-actor authentication
-→ AuthZ.Check(actor, ADMIN, resource)
-→ WriteTuple/DeleteTuple
-→ bounded cache invalidation/version change
-→ response
+```mermaid
+sequenceDiagram
+    actor C as Администратор
+    participant G as Gateway
+    participant M as Metadata
+    participant S as Storage
+    C->>G: Подписанный PUT
+    G->>G: Проверить подпись, роль и лимит
+    G->>M: HeadBucket
+    M-->>G: Бакет существует
+    G->>S: StoreObject, поток байтов
+    G->>G: Сверить SHA-256 в конце потока
+    alt Хеш совпал
+        G->>S: Завершить поток
+        S-->>G: blob_id, MD5
+        G->>M: CreateObjectVersion
+        M-->>G: UUID версии
+        G-->>C: 200, ETag и версия
+    else Хеш не совпал
+        G--xS: Отменить запись
+        G-->>C: 400 без регистрации версии
+    end
 ```
 
-Подпись actor как Owner в UI не заменяет admin-check. В версии из #67
-AuthZ меняет отношение, версии и outbox одной транзакцией. Новые проверки
-после успешного отзыва видят обновлённые версии независимо от задержки Kafka.
+## Чтение обычным пользователем
+
+```mermaid
+sequenceDiagram
+    actor C as Читатель
+    participant G as Gateway
+    participant M as Metadata
+    participant Z as AuthZ
+    participant S as Storage
+    C->>G: Подписанный GET или HEAD
+    G->>M: Получить текущую версию
+    M-->>G: object_id и version_id
+    G->>Z: Check READ для UUID объекта
+    alt Разрешено
+        G->>M: Запросить проверенную версию
+        opt GET
+            G->>S: RetrieveObject по blob_id
+            S-->>G: Поток байтов
+        end
+        G-->>C: 200
+    else Отказ
+        G-->>C: 403
+    else AuthZ недоступен
+        G-->>C: 503
+    end
+```
+
+## Выдача и отзыв прямого права
+
+```mermaid
+sequenceDiagram
+    actor A as Администратор установки
+    participant G as Gateway
+    participant Z as AuthZ
+    participant N as Neo4j
+    A->>G: PUT или DELETE /_grask/grants/...
+    G->>G: Проверить подпись и admin
+    G->>Z: WriteTuple READ или DeleteTuple
+    Z->>N: Изменить связь, версию и outbox одной транзакцией
+    N-->>Z: Подтверждение
+    Z-->>G: Успех
+    G-->>A: 204
+```
+
+Право через группу может сохраниться после удаления прямой связи. Проверки сверяют версии в Neo4j и не ожидают очистки Redis через Kafka.
+
+## DELETE и фоновая очистка
+
+```mermaid
+sequenceDiagram
+    actor A as Администратор
+    participant G as Gateway
+    participant M as Metadata
+    participant K as Kafka
+    participant W as Обработчики очистки
+    A->>G: Подписанный DELETE
+    G->>M: DeleteObject
+    alt Обычный DELETE с версионированием
+        M->>M: Создать текущий маркер, сохранить историю
+    else Окончательное удаление
+        M->>M: Обновить каталог и записать команды в outbox
+    end
+    M-->>G: Транзакция завершена
+    G-->>A: 204
+    opt Есть команды очистки
+        M->>K: Доставить object-deleted из outbox
+        K->>W: Удалить указанный файл или права поколения
+    end
+```
+
+Доставка может начаться сразу после фиксации транзакции. Клиенту не нужно ждать удаления файлов с диска.

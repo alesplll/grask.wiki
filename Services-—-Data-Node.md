@@ -13,7 +13,7 @@ Multipart session создаётся заранее. Complete проверяет
 ID в текущем flow совпадает с upload ID. Storage не ждёт Metadata finalize.
 
 Full-blob MD5 — внутренний checksum, а не универсальный S3 multipart ETag.
-Minimum 5 MiB применяется на Complete ко всем выбранным parts, кроме последней.
+Внутренний Complete проверяет непустой список, положительные возрастающие номера и контрольные суммы. Минимальный размер 5 МиБ здесь не проверяется. [Smoke-клиент](https://github.com/alesplll/grask/blob/f7ca6b9/services/storage/cmd/multipart-smoke/main.go) собирает объект даже из двух коротких строк. Для внешнего multipart API эта проверка запланирована в [#58](https://github.com/alesplll/grask/issues/58).
 
 Обработчик `storage-cleanup` получает команды из Kafka и вызывает DeleteObject
 для конкретного blob_id. Маркер удаления сохраняет исторические файлы. Репликация

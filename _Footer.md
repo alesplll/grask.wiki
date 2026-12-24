@@ -1,1 +1,1 @@
-[[Home]] · [[Architecture]] · [[Services]] · [[Roadmap]] · [[Glossary]] · [[Team]]
+[[Home]] · [[Architecture]] · [[Services]] · [[Accounts]] · [[Roadmap]] · [[Glossary]] · [[Diagram-History]] · [[Team]]

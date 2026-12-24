@@ -1,63 +1,36 @@
 # Gateway
 
-Gateway предоставляет HTTP API Grask по адресу `127.0.0.1:8080`.
-Маршрут `/objects/{bucket}/{key}` принимает PUT, GET, HEAD и DELETE.
-Для чтения или удаления конкретной версии укажите `?versionId=<UUID>`.
-Бакет создаётся через gRPC API Metadata.
+Gateway принимает HTTP-запросы на `http://127.0.0.1:8080`. Для объектов используйте адрес `/{bucket}/{key}` и подпись SigV4. Бакет заранее создаёт оператор через Metadata. [Пример с boto3](https://github.com/alesplll/grask/blob/main/services/gateway/README.md#примеры-использования) и [проверка с двумя ключами](https://github.com/alesplll/grask/blob/main/services/gateway/tests/s3.py) показывают рабочие настройки.
 
-Gateway обращается к Metadata и Storage. Интеграция проверок Auth, AuthZ и Quota
-находится в разработке. До её завершения ограничьте доступ локальным интерфейсом.
-[Запуск и примеры запросов](https://github.com/alesplll/grask/blob/main/services/gateway/README.md).
+## Какой ключ нужен
 
-Следующие разделы описывают требования к дальнейшей разработке.
+| Запрос | Кто может выполнить | Результат |
+|---|---|---|
+| `PUT /{bucket}/{key}` | Администратор установки | Создание или перезапись, 200 и идентификатор версии |
+| `GET /{bucket}/{key}` | Администратор или пользователь с READ на объект | Байты текущей версии |
+| `HEAD /{bucket}/{key}` | Те же права, что у GET | Заголовки, включая `X-Grask-Object-Id` |
+| GET или HEAD с `?versionId=<UUID>` | Только администратор | Выбранная версия |
+| `DELETE /{bucket}/{key}` | Только администратор | 204, в версионируемом бакете создаётся маркер |
+| DELETE с `?versionId=<UUID>` | Только администратор | Окончательное удаление версии |
+| PUT или DELETE по `/_grask/grants/{objectUUID}/{userUUID}` | Только администратор | Выдать READ или удалить прямую связь HAS_PERMISSION, 204 |
 
-## До заявления S3 compatibility
+Для управления правами отправляйте подписанный запрос без тела. UUID объекта берите из HEAD, UUID пользователя — из [[Accounts]]. Выдача права привязана к поколению объекта. Если пользователь также состоит в группе с доступом, удаление прямой связи не закроет доступ через группу.
 
-- выбрать и реализовать SigV4; Bearer JWT можно оставить отдельным расширением,
-  но неизменённый AWS SDK не подменяет SigV4 на Bearer;
-- реализовать S3 XML success/error formats и operation-specific status codes;
-- проверить path-style/virtual-host routing;
-- определить таблицу operation → AuthZ resource/action;
-- сохранить strong read-after-write visibility для object writes/deletes;
-- проверить операции реальными версиями aws-cli, Go SDK и boto3.
+## Настройки клиента
 
-## Authorization policy
+В тестах используется boto3 1.45.7. Выберите регион `us-east-1`, сервис `s3`, подпись `s3v4`, `addressing_style="path"` и `payload_signing_enabled=True`. Установите `request_checksum_calculation` и `response_checksum_validation` в `when_required`. Подпись в заголовке охватывает host, дату, SHA-256 тела и Content-Type при наличии. Допустимое расхождение часов — 15 минут.
 
-Для нового ключа требуется право записи в бакет. Для существующего объекта
-используется ресурс `object:<object_id>`, где UUID выдаёт Metadata. При повторном
-создании ключа после окончательного удаления UUID меняется. Для перезаписи
-предстоит согласовать сочетание прав на бакет и объект.
+Сохраняется маршрут `/objects/{bucket}/{key}`. Используйте его, если имя бакета совпадает с зарезервированным префиксом `objects`, `swagger` или `_grask`. Допустимы вложенные ключи до 1024 байт UTF-8. Лимит `GATEWAY_MAX_OBJECT_BYTES` для PUT, GET и HEAD по умолчанию равен 5 ГиБ. Его можно уменьшить.
 
-Grant/revoke выполняется только после admin-check инициатора. Внутренний WriteTuple
-не должен становиться публичным незащищённым endpoint.
+## Ошибки и диагностика
 
-## Quota
+- `GET /healthz` проверяет HTTP-процесс. `GET /readyz` требует статических ключей и проверяет Metadata, Storage и AuthZ. Сбой Auth мешает обменять JWT, но не мешает использовать выданную пару до истечения срока.
+- При отказе в доступе обычный пользователь получает 403. Для него отсутствие объекта тоже может выглядеть как 403. При недоступности AuthZ запрос, требующий проверки прав, получает 503.
+- Ошибки объектного API содержат XML с `Code`, `Message` и `RequestId`. Для HEAD смотрите `X-Error-Code`. Идентификатор запроса доступен в `X-Amz-Request-Id` и `X-Request-Id`.
+- `/swagger/index.html` показывает описание операций. Интерфейс не подписывает запросы.
 
-`CheckQuota(+delta)` уже резервирует usage: при allowed дельта учтена. После
-успеха нельзя снова делать `UpdateUsage(+delta)`; при failure выполняется
-компенсация. Для сетевых retries требуется operation/reservation ID.
+## Границы совместимости
 
-## PutObject success
+На этом этапе нет HTTP API бакетов и списка объектов, Range, условных запросов, multipart, presigned URL, virtual-host style, `UNSIGNED-PAYLOAD` и `aws-chunked`. Обычная потоковая передача HTTP с заранее вычисленным SHA-256 поддерживается. Gateway пока не вызывает Quota.
 
-```text
-Storage durable commit
-→ Metadata committed version/current pointer
-→ success response
-```
-
-Async processing допустим для cleanup, но не для откладывания видимости после
-окончательного успеха.
-
-## Multipart
-
-Initiate создаёт tracking в Metadata и session в Storage с rollback при частичном
-успехе. Upload привязан к bucket/key/initiator. Minimum part size проверяется на
-Complete для всех выбранных parts, кроме последней. Storage full-blob MD5 и
-external multipart ETag хранятся как разные значения.
-
-## Лимиты
-
-Default `100 buckets` — настройка Grask, не текущий AWS default. AWS general
-purpose bucket quota по умолчанию составляет 10 000, а максимальный multipart
-object — 48.8 TiB. Grask вправе иметь меньшие limits, если они явно названы
-локальными.
+При потере ответа после регистрации версии повтор PUT может создать ещё одну версию. Обработка таких сбоев описана в [[Design-Notes]]. [Код маршрутизации и проверок](https://github.com/alesplll/grask/blob/f7ca6b9/services/gateway/internal/handler/httpapi/gateway.go).

@@ -1,60 +1,49 @@
-# Architecture
+# Архитектура Grask
 
-## Как устроен Grask
+В текущем развёртывании Gateway передаёт байты одному узлу Storage. Metadata хранит в PostgreSQL соответствие имени объекта, версий и файлов. Базы Users и Metadata разделены.
 
-```text
-HTTP → Gateway ┬→ Metadata → PostgreSQL → outbox удаления объектов → Kafka
-               └→ Storage → файловая система
-
-Auth → Users → PostgreSQL
-     └→ Redis (сессии и попытки входа)
-AuthZ → Neo4j (права и очередь изменений), Redis (кэш решений), Kafka (события)
-Quota → DashMap → периодическая запись в Redis
+```mermaid
+flowchart TD
+    C[Клиент] -->|SigV4| G[Gateway]
+    C -->|Вход и обновление сессии| A[Auth]
+    C -->|Обмен access JWT| G
+    G -->|GetIdentity| A
+    A --> U[Users] --> P[(PostgreSQL Users)]
+    A --> R[(Redis)]
+    G -->|Проверка чтения и изменение прав| Z[AuthZ]
+    Z --> N[(Neo4j)]
+    Z --> R
+    G --> M[Metadata] --> D[(PostgreSQL Metadata)]
+    G --> S[Storage] --> F[(Файлы)]
+    M -->|Команды очистки| K[Kafka]
+    K --> SC[storage-cleanup] --> S
+    K --> AC[authz-cleanup] --> Z
+    N --> I[authz-invalidator]
+    I --> K
+    K --> I
+    I --> R
+    Z -->|Аудит решений| K
+    Q[Quota] -->|Периодическое сохранение| R
 ```
 
-Gateway передаёт поток данных одному узлу Storage и регистрирует версию в Metadata
-до подтверждения PUT. Сервисы Auth, AuthZ и Quota доступны по gRPC. Их подключение
-к HTTP-запросам входит в следующий этап разработки.
+Схема показывает основные потоки данных. Quota предоставляет отдельный gRPC API. Проверка лимитов в пути PUT запланирована в [#52](https://github.com/alesplll/grask/issues/52).
 
-## Целевой внешний write contract
+## Кто получает доступ
 
-```text
-authenticate + authorize + reserve quota
-→ durable Storage commit
-→ atomic committed Metadata version/current pointer
-→ HTTP success
-```
+Auth проверяет учётную запись через Users. Gateway получает UUID и срок действия access JWT через Auth и выпускает временный ключ SigV4. При чтении обычным пользователем Gateway получает UUID объекта и версии из Metadata, проверяет READ в AuthZ и запрашивает именно эту версию. Администратор установки имеет полный доступ независимо от отношений в графе. Подробнее на страницах [[Accounts]] и [[Services-—-AuthZ]].
 
-После окончательного успеха следующий GET/HEAD/LIST должен видеть committed
-version. Внутри можно использовать pending state и Kafka, но клиентский success
-barrier остаётся после видимости Metadata. При ошибке quota reservation
-компенсируется.
+## Запись и удаление
 
-Retry одной внутренней операции определяется отдельным operation ID. ETag/content
-hash не является operation ID; независимые PUT одинаковых bytes могут создавать
-разные versions.
+Успешный PUT означает, что Storage принял файл, а Metadata зарегистрировала версию. Эти шаги выполняются последовательно. Сбой между ними может оставить файл без ссылки, а потеря ответа после регистрации — неопределённый результат для клиента. Автоматический повтор PUT может создать ещё одну версию.
 
-## Versioning и delete
+Обычный DELETE в бакете с версионированием создаёт маркер. История остаётся доступна администратору. При окончательном удалении Metadata сохраняет команды очистки в той же транзакции, что и изменение каталога. Обработчики Kafka удаляют файлы по `blob_id` и права по UUID окончательно удалённого объекта. Для бакетов событие пока отправляется напрямую после транзакции.
 
-Current pointer выбирает читаемую version. Pending overwrite не скрывает прежнюю
-committed current. Если current — delete marker, обычный GET возвращает 404, но
-historical versions остаются доступны по version ID. Permanent version delete и
-physical blob GC — отдельная операция.
+[[Architecture-‐-Sequence-Diagrams]] · [[Services-—-Utils-—-Kafka]] · [[Design-Notes]]
 
-## События
+## Исходный рисунок архитектуры
 
-При окончательном удалении объекта Metadata меняет каталог и записывает команды
-очистки в одной транзакции PostgreSQL. После подтверждения Kafka процесс доставки
-удаляет команду из очереди. Повторная доставка безопасна благодаря адресации файлов
-по blob_id и прав по UUID поколения. Для удаления бакета пока используется прямая
-публикация после фиксации в базе.
+Схема от 30 марта 2026 года показывает ранний замысел. Для текущих связей сервисов используйте схему в начале страницы.
 
-## Распределённое хранение
+![Первоначальная архитектура Grask](https://github.com/user-attachments/assets/6f5eb24c-b033-4afa-ad09-32639f53cc03)
 
-`W + R > N` даёт только пересечение кворумов при дополнительных предпосылках и не
-доказывает strong consistency само по себе. Read должен обращаться к подтверждённым
-holders current version. Placement хранит topology epochs и repair state; status
-`suspect` не заменяет fencing token, проверяемый Storage.
-
-Текущий StoreObject сам создаёт UUID, поэтому для репликации требуется либо
-coordinator-selected logical ID в API, либо mapping logical blob → node-local IDs.
+В [[Diagram-History]] сохранены ранние варианты, схемы графа прав и репликации, а также все 16 исходных последовательностей.
