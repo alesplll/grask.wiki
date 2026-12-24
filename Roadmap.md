@@ -1,18 +1,18 @@
 # Дорожная карта Grask
 
-Состояние на 24 декабря 2026 года по [main · f7ca6b9](https://github.com/alesplll/grask/tree/f7ca6b9) и [задачам GitHub](https://github.com/alesplll/grask/issues).
+Состояние на 24 декабря 2026 года по [этапам](https://github.com/alesplll/grask/milestones) и [задачам GitHub](https://github.com/alesplll/grask/issues).
 
 ## Первый этап завершён
 
 В Compose проверены запуск и миграции. Gateway принимает подписанные запросы к объектам. Auth подтверждает UUID пользователя для временных ключей. AuthZ проверяет чтение и поддерживает выдачу и отзыв прямого права. Проверки CI учитывают изменённые файлы в PR. После слияния кода в main запускается полный набор. Правки только документации обходятся без сборки сервисов. [Состав проверок](https://github.com/alesplll/grask/blob/main/docs/ci.md).
 
-## Следующий этап — работа двух пользователей
+## Второй этап — работа двух пользователей
 
 | Задача | Что добавляем |
 |---|---|
 | [#55](https://github.com/alesplll/grask/issues/55) | Создание и удаление бакетов через Gateway |
 | [#78](https://github.com/alesplll/grask/issues/78) | Права владельца и привязка прав к поколению ресурса |
-| [#79](https://github.com/alesplll/grask/issues/79) | Список доступных объектов с пагинацией |
+| [#79](https://github.com/alesplll/grask/issues/79) | ListObjectsV2 для владельца бакета реализован и проверен с boto3 |
 | [#52](https://github.com/alesplll/grask/issues/52) | Проверки прав записи и резервирование квоты при PUT |
 | [#53](https://github.com/alesplll/grask/issues/53) | Расширение GET и HEAD, Range и условные запросы |
 | [#54](https://github.com/alesplll/grask/issues/54) | Сквозная проверка пользовательского сценария и отказов |

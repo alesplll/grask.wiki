@@ -6,6 +6,7 @@ Gateway принимает HTTP-запросы на `http://127.0.0.1:8080`. Д�
 
 | Запрос | Кто может выполнить | Результат |
 |---|---|---|
+| `GET /{bucket}?list-type=2` | Владелец бакета | Страница ключей с размером, ETag и временем изменения |
 | `PUT /{bucket}/{key}` | Администратор установки | Создание или перезапись, 200 и идентификатор версии |
 | `GET /{bucket}/{key}` | Администратор или пользователь с READ на объект | Байты текущей версии |
 | `HEAD /{bucket}/{key}` | Те же права, что у GET | Заголовки, включая `X-Grask-Object-Id` |
@@ -15,6 +16,23 @@ Gateway принимает HTTP-запросы на `http://127.0.0.1:8080`. Д�
 | PUT или DELETE по `/_grask/grants/{objectUUID}/{userUUID}` | Только администратор | Выдать READ или удалить прямую связь HAS_PERMISSION, 204 |
 
 Для управления правами отправляйте подписанный запрос без тела. UUID объекта берите из HEAD, UUID пользователя — из [Auth и Users](https://github.com/alesplll/grask/wiki/Accounts). Выдача права привязана к поколению объекта. Если пользователь также состоит в группе с доступом, удаление прямой связи не закроет доступ через группу.
+
+## Список объектов в бакете
+
+Владелец бакета запрашивает текущие ключи через `ListObjectsV2`. Право READ на отдельный файл не раскрывает имена остальных файлов. Даже для административного ключа UUID пользователя должен совпадать с владельцем бакета.
+
+Пример для настроенного клиента boto3:
+
+```python
+pages = s3.get_paginator("list_objects_v2").paginate(
+    Bucket="gateway-demo", Prefix="photos/", PaginationConfig={"PageSize": 100}
+)
+for page in pages:
+    for obj in page.get("Contents", []):
+        print(obj["Key"], obj["Size"], obj["ETag"], obj["LastModified"])
+```
+
+Запрос принимает `prefix`, `max-keys` от 0 до 1000, `encoding-type=url` и `continuation-token`. Для продолжения передайте `NextContinuationToken` с тем же бакетом и префиксом. После перезапуска Gateway начните заново. Группировка по `delimiter` и параметр `start-after` пока недоступны.
 
 ## Настройки клиента
 
@@ -31,6 +49,6 @@ Gateway принимает HTTP-запросы на `http://127.0.0.1:8080`. Д�
 
 ## Границы совместимости
 
-На этом этапе нет HTTP API бакетов и списка объектов, Range, условных запросов, multipart, presigned URL, virtual-host style, `UNSIGNED-PAYLOAD` и `aws-chunked`. Обычная потоковая передача HTTP с заранее вычисленным SHA-256 поддерживается. Gateway пока не вызывает Quota.
+На этом этапе нет создания, удаления и просмотра списка самих бакетов через HTTP, Range, условных запросов, multipart, presigned URL, virtual-host style, `UNSIGNED-PAYLOAD` и `aws-chunked`. Обычная потоковая передача HTTP с заранее вычисленным SHA-256 поддерживается. Gateway пока не вызывает Quota.
 
 При потере ответа после регистрации версии повтор PUT может создать ещё одну версию. Обработка таких сбоев описана в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes). [Код маршрутизации и проверок](https://github.com/alesplll/grask/blob/f7ca6b9/services/gateway/internal/handler/httpapi/gateway.go).

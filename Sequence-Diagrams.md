@@ -1,6 +1,6 @@
 # Как проходят запросы в Grask
 
-Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/f7ca6b9/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History). Проектные варианты собраны в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
+Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/ab1e483/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History). Проектные варианты собраны в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
 
 ## Вход и получение ключа
 
@@ -48,6 +48,27 @@ sequenceDiagram
     else Хеш не совпал
         G--xS: Отменить запись
         G-->>C: 400 без регистрации версии
+    end
+```
+
+## Список объектов владельца
+
+```mermaid
+sequenceDiagram
+    actor C as Владелец
+    participant G as Gateway
+    participant M as Metadata
+    C->>G: ListObjectsV2 с подписью SigV4
+    G->>M: HeadBucket
+    M-->>G: UUID бакета и владельца
+    alt Чужой бакет
+        G-->>C: 403 AccessDenied
+    else Владелец подтверждён
+        G->>G: Проверка токена продолжения при наличии
+        G->>M: ListObjects с UUID, префиксом, курсором и лимитом
+        M->>M: Проверка UUID и выборка в одном снимке
+        M-->>G: Ключи и признак продолжения
+        G-->>C: XML ListBucketResult
     end
 ```
 
