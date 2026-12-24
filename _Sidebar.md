@@ -28,4 +28,3 @@
 ### Архив
 
 - [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History)
-- [Распределение ролей](https://github.com/alesplll/grask/wiki/Team-History)

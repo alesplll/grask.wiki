@@ -11,7 +11,7 @@ Grask хранит объекты и их версии. Владелец уст�
 - [Установка и порты](https://github.com/alesplll/grask/blob/main/GETTING_STARTED.md) · [Gateway](https://github.com/alesplll/grask/wiki/Gateway) · [Auth и Users](https://github.com/alesplll/grask/wiki/Accounts)
 - [Архитектура](https://github.com/alesplll/grask/wiki/Architecture) · [Как проходят запросы](https://github.com/alesplll/grask/wiki/Sequence-Diagrams) · [Сервисы и порты](https://github.com/alesplll/grask/wiki/Services) · [Словарь](https://github.com/alesplll/grask/wiki/Glossary)
 - [Запись в БД и публикация в Kafka](https://github.com/alesplll/grask/wiki/Database-and-Kafka) · [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes) · [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History)
-- [Дорожная карта](https://github.com/alesplll/grask/wiki/Roadmap) · [Распределение ролей](https://github.com/alesplll/grask/wiki/Team-History) · [Проверки CI](https://github.com/alesplll/grask/blob/main/docs/ci.md)
+- [Дорожная карта](https://github.com/alesplll/grask/wiki/Roadmap) · [Проверки CI](https://github.com/alesplll/grask/blob/main/docs/ci.md)
 
 **Границы версии.** Используйте доверенную сеть. Внутренние gRPC-порты не предназначены для публичного доступа. Пока нет HTTP-списка объектов, multipart через Gateway, автоматического учёта квот при загрузке и веб-консоли.
 
