@@ -1,6 +1,6 @@
 # Как проходят запросы в Grask
 
-Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/ab1e483/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History). Проектные варианты собраны в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
+Текущая реализация в [Gateway](https://github.com/alesplll/grask/tree/3ae5d82/services/gateway/internal). Исторические диаграммы SD-01 — SD-16 доступны в [Рисунки и диаграммы](https://github.com/alesplll/grask/wiki/Diagram-History). Проектные варианты собраны в [Проектные решения](https://github.com/alesplll/grask/wiki/Design-Notes).
 
 ## Вход и получение ключа
 
@@ -23,6 +23,32 @@ sequenceDiagram
     G->>A: GetIdentity
     A-->>G: UUID и срок действия
     G-->>C: Временная пара ключей SigV4
+```
+
+## Удаление бакета
+
+```mermaid
+sequenceDiagram
+    actor C as Владелец
+    participant G as Gateway
+    participant M as Metadata
+    participant DB as PostgreSQL
+    participant K as Kafka
+    C->>G: DELETE /bucket с SigV4
+    G->>M: HeadBucket
+    M-->>G: UUID бакета и владельца
+    G->>M: DeleteOwnedBucket с проверенными UUID
+    M->>DB: Блокировка строки, сверка UUID и проверка пустоты
+    alt Остались объекты или версии
+        M-->>G: FailedPrecondition
+        G-->>C: 409 BucketNotEmpty
+    else Бакет пуст
+        M->>DB: Удаление и вставка в outbox одной транзакцией
+        DB-->>M: COMMIT
+        M-->>G: Успех
+        G-->>C: 204 No Content
+        M->>K: Фоновая доставка bucket-deleted
+    end
 ```
 
 ## PUT администратора
