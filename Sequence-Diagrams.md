@@ -51,24 +51,26 @@ sequenceDiagram
     end
 ```
 
-## PUT администратора
+## PUT владельца
 
 ```mermaid
 sequenceDiagram
-    actor C as Администратор
+    actor C as Владелец бакета
     participant G as Gateway
     participant M as Metadata
     participant S as Storage
     C->>G: Подписанный PUT
-    G->>G: Проверить подпись, роль и лимит
-    G->>M: HeadBucket
-    M-->>G: Бакет существует
+    G->>G: Проверить подпись и лимит
+    G->>M: ResolveObjectAccess по бакету и ключу
+    M-->>G: Владелец, UUID бакета и объект при наличии
+    G->>G: Сверить владельца
     G->>S: StoreObject, поток байтов
     G->>G: Сверить SHA-256 в конце потока
     alt Хеш совпал
         G->>S: Завершить поток
         S-->>G: blob_id, MD5
-        G->>M: CreateObjectVersion
+        G->>M: CreateOwnedObjectVersion
+        M->>M: Сверить владельца и поколение до записи
         M-->>G: UUID версии
         G-->>C: 200, ETag и версия
     else Хеш не совпал
@@ -129,12 +131,16 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Администратор установки
+    actor A as Владелец бакета
     participant G as Gateway
     participant Z as AuthZ
     participant N as Neo4j
     A->>G: PUT или DELETE /_grask/grants/...
-    G->>G: Проверить подпись и admin
+    G->>G: Проверить подпись
+    participant M as Metadata
+    G->>M: ResolveObjectAccess по UUID объекта
+    M-->>G: UUID владельца
+    G->>G: Сверить владельца с пользователем
     G->>Z: WriteTuple READ или DeleteTuple
     Z->>N: Изменить связь, версию и outbox одной транзакцией
     N-->>Z: Подтверждение
@@ -148,13 +154,16 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Администратор
+    actor A as Владелец бакета
     participant G as Gateway
     participant M as Metadata
     participant K as Kafka
     participant W as Обработчики очистки
     A->>G: Подписанный DELETE
-    G->>M: DeleteObject
+    G->>M: ResolveObjectAccess
+    M-->>G: UUID владельца, бакета и объекта
+    G->>G: Проверить владельца
+    G->>M: DeleteOwnedObject с проверкой поколения
     alt Обычный DELETE с версионированием
         M->>M: Создать текущий маркер, сохранить историю
     else Окончательное удаление

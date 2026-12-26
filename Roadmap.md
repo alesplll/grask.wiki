@@ -11,7 +11,7 @@
 | Задача | Что добавляем |
 |---|---|
 | [#55](https://github.com/alesplll/grask/issues/55) | CreateBucket, HeadBucket, ListBuckets и DeleteBucket проверены с boto3 |
-| [#78](https://github.com/alesplll/grask/issues/78) | Права владельца и привязка прав к поколению ресурса |
+| [#78](https://github.com/alesplll/grask/issues/78) | Выдача и отзыв READ по UUID объекта проверены с двумя аккаунтами |
 | [#79](https://github.com/alesplll/grask/issues/79) | ListObjectsV2 для владельца бакета реализован и проверен с boto3 |
 | [#52](https://github.com/alesplll/grask/issues/52) | Проверки прав записи и резервирование квоты при PUT |
 | [#53](https://github.com/alesplll/grask/issues/53) | Расширение GET и HEAD, Range и условные запросы |
